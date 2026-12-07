@@ -1,4 +1,70 @@
 Architecture globale : 
+aurea/
+├── README.md
+├── .gitignore
+├── docs/
+│ └── maquettes/
+├── frontend/
+│ ├── index.html
+│ ├── package.json
+│ ├── vite.config.js
+│ ├── .env
+│ ├── public/
+│ │ ├── favicon.svg
+│ │ └── logo-aurea.svg
+│ └── src/
+│ ├── main.jsx
+│ ├── App.jsx
+│ ├── pages/
+│ │ ├── Connexion.jsx
+│ │ ├── Accueil.jsx
+│ │ ├── Profil.jsx
+│ │ ├── Rencontres.jsx
+│ │ ├── Evenements.jsx
+│ │ ├── Contact.jsx
+│ │ └── entraide/
+│ │ ├── GardeRobe.jsx
+│ │ ├── Nourriture.jsx
+│ │ ├── ProtectionsHygieniques.jsx
+│ │ ├── SortiesSportives.jsx
+│ │ └── ObjetsTrouves.jsx
+│ ├── components/
+│ │ ├── Menu.jsx
+│ │ ├── BarreRecherche.jsx
+│ │ ├── CartePost.jsx
+│ │ ├── CarteEvenement.jsx
+│ │ ├── CarteAnnonce.jsx
+│ │ └── FormulaireAnnonce.jsx
+│ ├── context/
+│ │ └── AuthContext.jsx
+│ ├── services/
+│ │ └── api.js
+│ ├── hooks/
+│ ├── styles/
+│ │ ├── variables.css
+│ │ └── global.css
+│ └── assets/
+└── backend/
+├── main.py
+├── requirements.txt
+├── .env
+├── app/
+│ ├── config.py
+│ ├── database.py
+│ ├── security.py
+│ ├── models/
+│ ├── schemas/
+│ ├── routers/
+│ │ ├── auth.py
+│ │ ├── utilisatrices.py
+│ │ ├── posts.py
+│ │ ├── evenements.py
+│ │ ├── annonces.py
+│ │ ├── garde_robe.py
+│ │ └── rencontres.py
+│ └── services/
+├── migrations/
+└── tests/
 
 Le dossier aurea/ est le projet entier, celui que tu ouvres dans VS Code (Fichier → Ouvrir un dossier). Le README.md est la page de présentation du projet, en Markdown : à quoi il sert et comment le lancer. C'est aussi ce qu'affiche GitHub en premier. Le .gitignore est un petit fichier texte qui liste ce que Git ne doit jamais sauvegarder ni publier : les dossiers de bibliothèques installées, et surtout les fichiers .env qui contiennent des mots de passe et des clés secrètes. Le dossier docs/ n'a aucun rôle technique : tu y ranges tes maquettes, comme ce PDF, pour les retrouver.
 
