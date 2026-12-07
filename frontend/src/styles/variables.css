@@ -1,0 +1,189 @@
+
+/* =========================================
+   AUREA — VARIABLES CSS
+   Identité visuelle du site
+   ========================================= */
+
+
+/* -----------------------------------------
+   1. PALETTE DE COULEURS
+   ----------------------------------------- */
+
+:root {
+
+  /* Couleurs principales */
+  --color-primary: #3B0F2F;       /* Prune profond */
+  --color-secondary: #6A1F5B;     /* Prune violet */
+  --color-tertiary: #1F3A2C;      /* Vert forêt */
+  --color-accent: #4F7A5A;        /* Vert sauge */
+  --color-background: #EFE9E2;    /* Beige crème */
+
+  /* Variations et nuances */
+  --color-primary-light: #552344;
+  --color-secondary-light: #8A477B;
+  --color-tertiary-light: #355542;
+  --color-accent-light: #789681;
+  --color-background-light: #F8F5F1;
+  --color-background-dark: #E3D9CF;
+
+  /* Couleurs fonctionnelles */
+  --color-text: #1F3A2C;
+  --color-text-light: #6B625D;
+  --color-text-inverse: #EFE9E2;
+
+  --color-border: #D8CCC2;
+  --color-border-dark: #B9A79A;
+
+  --color-success: #4F7A5A;
+  --color-error: #A33B48;
+  --color-warning: #C58B45;
+
+  /* Couleurs des interactions */
+  --color-hover: #6A1F5B;
+  --color-active: #3B0F2F;
+  --color-focus: #789681;
+
+  /* Overlay */
+  --color-overlay: rgba(31, 58, 44, 0.55);
+  --color-overlay-dark: rgba(59, 15, 47, 0.65);
+}
+
+
+/* -----------------------------------------
+   2. TYPOGRAPHIES
+   ----------------------------------------- */
+
+:root {
+
+  /* Polices principales */
+  --font-heading: 'Fraunces', serif;
+  --font-secondary: 'Rockwell', serif;
+  --font-body: 'Times New Roman', serif;
+
+  /* Tailles de texte */
+  --font-size-xs: 0.75rem;      /* 12px */
+  --font-size-sm: 0.875rem;     /* 14px */
+  --font-size-base: 1rem;       /* 16px */
+  --font-size-md: 1.125rem;     /* 18px */
+  --font-size-lg: 1.25rem;      /* 20px */
+  --font-size-xl: 1.5rem;       /* 24px */
+  --font-size-2xl: 2rem;        /* 32px */
+  --font-size-3xl: 2.5rem;      /* 40px */
+  --font-size-4xl: 3rem;        /* 48px */
+
+  /* Graisses */
+  --font-weight-regular: 400;
+  --font-weight-medium: 500;
+  --font-weight-semibold: 600;
+  --font-weight-bold: 700;
+
+  /* Hauteur de ligne */
+  --line-height-tight: 1.2;
+  --line-height-normal: 1.5;
+  --line-height-relaxed: 1.75;
+}
+
+
+/* -----------------------------------------
+   3. ESPACEMENTS
+   ----------------------------------------- */
+
+:root {
+
+  --spacing-0: 0;
+  --spacing-1: 0.25rem;    /* 4px */
+  --spacing-2: 0.5rem;     /* 8px */
+  --spacing-3: 0.75rem;    /* 12px */
+  --spacing-4: 1rem;       /* 16px */
+  --spacing-5: 1.25rem;    /* 20px */
+  --spacing-6: 1.5rem;     /* 24px */
+  --spacing-8: 2rem;       /* 32px */
+  --spacing-10: 2.5rem;    /* 40px */
+  --spacing-12: 3rem;      /* 48px */
+  --spacing-16: 4rem;      /* 64px */
+  --spacing-20: 5rem;      /* 80px */
+}
+
+
+/* -----------------------------------------
+   4. BORDURES ET ARRONDIS
+   ----------------------------------------- */
+
+:root {
+
+  /* Arrondis */
+  --radius-xs: 0.25rem;
+  --radius-sm: 0.5rem;
+  --radius-md: 0.75rem;
+  --radius-lg: 1rem;
+  --radius-xl: 1.5rem;
+  --radius-2xl: 2rem;
+  --radius-full: 9999px;
+
+  /* Bordures */
+  --border-width-thin: 1px;
+  --border-width-medium: 2px;
+  --border-width-thick: 3px;
+}
+
+
+/* -----------------------------------------
+   5. OMBRES
+   ----------------------------------------- */
+
+:root {
+
+  --shadow-sm: 0 2px 6px rgba(31, 58, 44, 0.08);
+  --shadow-md: 0 4px 12px rgba(31, 58, 44, 0.12);
+  --shadow-lg: 0 8px 24px rgba(59, 15, 47, 0.15);
+  --shadow-xl: 0 12px 32px rgba(59, 15, 47, 0.20);
+
+  --shadow-card: 0 4px 16px rgba(31, 58, 44, 0.08);
+  --shadow-button: 0 4px 10px rgba(106, 31, 91, 0.20);
+}
+
+
+/* -----------------------------------------
+   6. TRANSITIONS
+   ----------------------------------------- */
+
+:root {
+
+  --transition-fast: 150ms ease-in-out;
+  --transition-normal: 250ms ease-in-out;
+  --transition-slow: 400ms ease-in-out;
+}
+
+
+/* -----------------------------------------
+   7. DIMENSIONS
+   ----------------------------------------- */
+
+:root {
+
+  --container-width: 1200px;
+  --container-width-small: 900px;
+  --container-padding: 1.5rem;
+
+  --header-height: 80px;
+  --sidebar-width: 260px;
+
+  --button-height: 48px;
+  --input-height: 48px;
+}
+
+
+/* -----------------------------------------
+   8. Z-INDEX
+   ----------------------------------------- */
+
+:root {
+
+  --z-index-base: 1;
+  --z-index-dropdown: 100;
+  --z-index-sticky: 200;
+  --z-index-header: 300;
+  --z-index-overlay: 400;
+  --z-index-modal: 500;
+  --z-index-tooltip: 600;
+}
