@@ -1,0 +1,95 @@
+{% extends "base.html" %}
+
+{% set inscription = (mode == "signup") %}
+
+{% block titre %}{{ "Inscription" if inscription else "Connexion" }} · AURÉA{% endblock %}
+
+{% block styles %}
+<link rel="stylesheet" href="{{ url_for('static', filename='styles/connexion.css') }}">
+{% endblock %}
+
+{% block contenu %}
+<main class="connexion">
+  <div class="logo">AURÉA</div>
+  <p class="accroche">Le réseau des ingénieures</p>
+
+  <h1>{{ "Rejoindre AURÉA" if inscription else "Bon retour" }}</h1>
+  <p class="intro">
+    {{ "Créez votre profil en quelques secondes." if inscription else "Connectez-vous pour retrouver votre fil." }}
+  </p>
+
+  <form id="formulaire" class="formulaire" method="post"
+        action="{{ url_for('auth.inscription') if inscription else url_for('auth.connexion') }}"
+        data-mode="{{ mode }}" novalidate>
+
+    {% if inscription %}
+    <div class="champ">
+      <label for="nom">Prénom et nom</label>
+      <div class="saisie {{ 'erreur' if erreurs.get('nom') }}">
+        <i class="ti ti-user"></i>
+        <input id="nom" name="nom" type="text" placeholder="Camille Roux"
+               autocomplete="name" value="{{ valeurs.get('nom', '') }}">
+      </div>
+      <div class="message-champ" data-pour="nom">{{ erreurs.get('nom', '') }}</div>
+    </div>
+
+    <div class="champ">
+      <label for="ecole">École</label>
+      <div class="saisie {{ 'erreur' if erreurs.get('ecole') }}">
+        <i class="ti ti-school"></i>
+        <select id="ecole" name="ecole">
+          <option value="">Choisir mon école</option>
+          {% for ecole in ecoles %}
+          <option value="{{ ecole }}" {{ 'selected' if valeurs.get('ecole') == ecole }}>{{ ecole }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="message-champ" data-pour="ecole">{{ erreurs.get('ecole', '') }}</div>
+    </div>
+    {% endif %}
+
+    <div class="champ">
+      <label for="email">Adresse email</label>
+      <div class="saisie {{ 'erreur' if erreurs.get('email') }}">
+        <i class="ti ti-mail"></i>
+        <input id="email" name="email" type="email" placeholder="prenom.nom@ecole.fr"
+               autocomplete="email" value="{{ valeurs.get('email', '') }}">
+      </div>
+      <div class="message-champ" data-pour="email">{{ erreurs.get('email', '') }}</div>
+    </div>
+
+    <div class="champ">
+      <label for="mot_de_passe">Mot de passe</label>
+      <div class="saisie {{ 'erreur' if erreurs.get('mot_de_passe') }}">
+        <i class="ti ti-lock"></i>
+        <input id="mot_de_passe" name="mot_de_passe" type="password"
+               placeholder="{{ '8 caractères minimum' if inscription else 'Votre mot de passe' }}"
+               autocomplete="{{ 'new-password' if inscription else 'current-password' }}">
+        <button class="oeil" type="button" id="oeil" aria-label="Afficher le mot de passe">
+          <i class="ti ti-eye"></i>
+        </button>
+      </div>
+      <div class="message-champ" data-pour="mot_de_passe">{{ erreurs.get('mot_de_passe', '') }}</div>
+    </div>
+
+    {% if not inscription %}
+    <button class="oublie" type="button">Mot de passe oublié ?</button>
+    {% endif %}
+
+    <button class="bouton" type="submit">{{ "Créer mon compte" if inscription else "Se connecter" }}</button>
+    <div class="message-general">{{ erreurs.get('general', '') }}</div>
+  </form>
+
+  <p class="pied">
+    {% if inscription %}
+    Déjà inscrite ?<a href="{{ url_for('auth.page_connexion') }}">Me connecter</a>
+    {% else %}
+    Pas encore de compte ?<a href="{{ url_for('auth.page_inscription') }}">Créer un compte</a>
+    {% endif %}
+  </p>
+</main>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/connexion.js') }}"></script>
+{% endblock %}

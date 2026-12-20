@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+
+{% block titre %}Mon profil · AURÉA{% endblock %}
+
+{% block styles %}
+<link rel="stylesheet" href="{{ url_for('static', filename='styles/navigation.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='styles/profil.css') }}">
+{% endblock %}
+
+{% block contenu %}
+{% set page_active = "profil" %}
+{% include "_navigation.html" %}
+
+<main class="profil">
+  <section class="profil-tete">
+    <div class="avatar-grand">{{ initiales }}</div>
+    <div class="profil-identite">
+      <h1>{{ nom }}</h1>
+      <p class="profil-email"><i class="ti ti-mail"></i><span>{{ email }}</span></p>
+    </div>
+  </section>
+
+  <ul class="profil-infos">
+    <li><i class="ti ti-school"></i><span>{{ ecole }}</span></li>
+    <li><i class="ti ti-photo"></i><span>{{ nb_publications }} publication{{ "s" if nb_publications != 1 }}</span></li>
+  </ul>
+
+  {% if description %}
+  <p class="profil-description">{{ description }}</p>
+  {% else %}
+  <p class="profil-description vide">Ajoute une description pour te présenter.</p>
+  {% endif %}
+
+  <nav class="onglets" role="tablist" aria-label="Contenu du profil">
+    <button class="onglet actif" type="button" role="tab" id="onglet-publications"
+            aria-selected="true" aria-controls="panneau-publications" data-cible="panneau-publications">
+      <i class="ti ti-layout-grid"></i><span>Publications</span>
+    </button>
+    <button class="onglet" type="button" role="tab" id="onglet-garde-robe"
+            aria-selected="false" aria-controls="panneau-garde-robe" data-cible="panneau-garde-robe">
+      <i class="ti ti-hanger"></i><span>Garde-robe</span>
+    </button>
+    <button class="onglet" type="button" role="tab" id="onglet-associations"
+            aria-selected="false" aria-controls="panneau-associations" data-cible="panneau-associations">
+      <i class="ti ti-users-group"></i><span>Associations</span>
+    </button>
+  </nav>
+
+  <section class="panneau" id="panneau-publications" role="tabpanel" aria-labelledby="onglet-publications">
+    {% if publications %}
+    <div class="grille">
+      {% for publication in publications %}
+      {% if publication.avec_photo %}
+      <div class="tuile tuile-photo" style="background: {{ publication.couleur }}"><i class="ti ti-photo"></i></div>
+      {% else %}
+      <div class="tuile tuile-texte"><p>{{ publication.contenu }}</p></div>
+      {% endif %}
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="etat-vide">
+      <i class="ti ti-camera"></i>
+      <p>Aucune publication pour l'instant.</p>
+    </div>
+    {% endif %}
+  </section>
+
+  <section class="panneau" id="panneau-garde-robe" role="tabpanel" aria-labelledby="onglet-garde-robe" hidden>
+    <div class="etat-vide">
+      <i class="ti ti-hanger"></i>
+      <p>Ta garde-robe apparaîtra ici.</p>
+      <small>Cette fonctionnalité arrive bientôt.</small>
+    </div>
+  </section>
+
+  <section class="panneau" id="panneau-associations" role="tabpanel" aria-labelledby="onglet-associations" hidden>
+    <div class="etat-vide">
+      <i class="ti ti-users-group"></i>
+      <p>Tes associations et clubs apparaîtront ici.</p>
+      <small>Cette fonctionnalité arrive bientôt.</small>
+    </div>
+  </section>
+</main>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/menu.js') }}"></script>
+<script src="{{ url_for('static', filename='js/profil.js') }}"></script>
+{% endblock %}

@@ -1,0 +1,156 @@
+.entete {
+  position: sticky;
+  top: 0;
+  z-index: var(--z-index-header);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 64px;
+  padding: 0 14px;
+  background: var(--color-primary);
+  border-bottom: var(--border-width-thin) solid var(--color-primary-light);
+}
+
+.entete .logo {
+  font-size: 24px;
+  text-decoration: none;
+}
+
+.bouton-rond {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: var(--border-width-thin) solid var(--color-secondary);
+  border-radius: var(--radius-full);
+  background: transparent;
+  font-size: 20px;
+}
+
+.bouton-rond:hover {
+  background: var(--color-primary-light);
+}
+
+.tiroir {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-index-overlay);
+  pointer-events: none;
+}
+
+.tiroir.ouvert {
+  pointer-events: auto;
+}
+
+.voile {
+  position: absolute;
+  inset: 0;
+  background: var(--color-overlay-dark);
+  opacity: 0;
+  transition: opacity var(--transition-normal);
+}
+
+.tiroir.ouvert .voile {
+  opacity: 1;
+}
+
+.menu {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: max(0px, calc(50% - var(--page-width) / 2));
+  display: flex;
+  flex-direction: column;
+  width: 240px;
+  padding: 16px 12px;
+  background: var(--color-primary);
+  border-right: var(--border-width-thin) solid var(--color-primary-light);
+  transform: translateX(-110%);
+  transition: transform var(--transition-normal);
+}
+
+.tiroir.ouvert .menu {
+  transform: none;
+}
+
+.menu .logo {
+  padding: 6px 8px 18px;
+  font-size: 20px;
+}
+
+.lien-menu {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 12px 10px;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: none;
+  text-align: left;
+  text-decoration: none;
+  font-size: 17px;
+}
+
+.lien-menu:hover {
+  background: var(--color-primary-light);
+}
+
+.lien-menu.actif {
+  background: var(--color-secondary);
+}
+
+.lien-menu i {
+  font-size: 22px;
+}
+
+.menu-bas {
+  margin-top: auto;
+  padding-top: var(--spacing-3);
+  border-top: var(--border-width-thin) solid var(--color-primary-light);
+}
+
+.lien-menu.petit {
+  padding: 8px 10px;
+  font-size: var(--font-size-sm);
+  color: var(--color-border);
+}
+
+.lien-menu.petit i {
+  font-size: 16px;
+}
+
+@media (min-width: 900px) {
+  .page:has(.tiroir) {
+    padding-left: 260px;
+  }
+
+  #burger,
+  .entete .logo {
+    display: none;
+  }
+
+  .entete {
+    justify-content: flex-end;
+    padding: 0 28px;
+  }
+
+  .voile {
+    display: none;
+  }
+
+  .menu {
+    position: fixed;
+    left: 0;
+    width: 260px;
+    padding: 24px 16px;
+    transform: none;
+    pointer-events: auto;
+  }
+
+  .menu .logo {
+    padding: 6px 10px 28px;
+    font-size: 26px;
+  }
+}

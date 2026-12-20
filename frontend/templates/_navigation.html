@@ -1,0 +1,28 @@
+<header class="entete">
+  <button class="bouton-rond" id="burger" type="button" aria-label="Ouvrir le menu">
+    <i class="ti ti-menu-2"></i>
+  </button>
+  <a class="logo" href="{{ url_for('accueil.page_accueil') }}">AURÉA</a>
+  <button class="bouton-rond" type="button" aria-label="Rechercher">
+    <i class="ti ti-search"></i>
+  </button>
+</header>
+
+<div class="tiroir" id="tiroir">
+  <div class="voile" id="voile"></div>
+  <aside class="menu">
+    <div class="logo">AURÉA</div>
+    <a class="lien-menu {{ 'actif' if page_active == 'accueil' }}" href="{{ url_for('accueil.page_accueil') }}">
+      <i class="ti ti-home"></i>Accueil
+    </a>
+    <a class="lien-menu {{ 'actif' if page_active == 'profil' }}" href="{{ url_for('profil.page_profil') }}">
+      <i class="ti ti-user"></i>Mon profil
+    </a>
+    <button class="lien-menu" type="button"><i class="ti ti-users"></i>Rencontres</button>
+    <div class="menu-bas">
+      <button class="lien-menu petit" type="button"><i class="ti ti-heart-handshake"></i>Entraide</button>
+      <button class="lien-menu petit" type="button"><i class="ti ti-calendar-event"></i>Événements</button>
+      <button class="lien-menu petit" type="button"><i class="ti ti-mail"></i>Nous contacter</button>
+    </div>
+  </aside>
+</div>

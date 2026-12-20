@@ -45,26 +45,28 @@ aurea/
 │ │ └── global.css
 │ └── assets/
 └── backend/
-├── main.py
-├── requirements.txt
-├── .env
-├── app/
-│ ├── config.py
-│ ├── database.py
-│ ├── security.py
-│ ├── models/
-│ ├── schemas/
-│ ├── routers/
-│ │ ├── auth.py
-│ │ ├── utilisatrices.py
-│ │ ├── posts.py
-│ │ ├── evenements.py
-│ │ ├── annonces.py
-│ │ ├── garde_robe.py
-│ │ └── rencontres.py
-│ └── services/
-├── migrations/
-└── tests/
+├── app.py                 # crée l'app Flask, enregistre les routes
+├── config.py
+├── schema.sql             # CREATE TABLE … PRIMARY KEY / FOREIGN KEY … ON DELETE CASCADE
+├── db.py                  # connexion sqlite3 (couche d'accès aux données)
+├── modeles/               # MODÈLE : requêtes SQL par entité
+│ ├── utilisatrice.py
+│ ├── post.py
+│ ├── evenement.py
+│ ├── annonce.py
+│ └── article_garde_robe.py
+├── services/              # LOGIQUE MÉTIER : règles (droit de modifier une annonce, prêt d'un vêtement…)
+├── routes/                # CONTRÔLEUR : API REST JSON (flask-restx)
+│ ├── auth.py
+│ ├── utilisatrices.py
+│ ├── posts.py
+│ ├── evenements.py
+│ ├── annonces.py
+│ ├── garde_robe.py
+│ └── rencontres.py
+├── uploads/               # photos (ignoré par git)
+├── requirements.txt       # flask, flask-restx, pytest, hypothesis, coverage
+└── tests/                 # test_modeles.py, test_routes.py (client de test Flask), test_validation.py (hypothesis)
 
 Le dossier aurea/ est le projet entier, celui que tu ouvres dans VS Code (Fichier → Ouvrir un dossier). Le README.md est la page de présentation du projet, en Markdown : à quoi il sert et comment le lancer. C'est aussi ce qu'affiche GitHub en premier. Le .gitignore est un petit fichier texte qui liste ce que Git ne doit jamais sauvegarder ni publier : les dossiers de bibliothèques installées, et surtout les fichiers .env qui contiennent des mots de passe et des clés secrètes. Le dossier docs/ n'a aucun rôle technique : tu y ranges tes maquettes, comme ce PDF, pour les retrouver.
 
@@ -86,16 +88,16 @@ Le dossier context/ gère l'état partagé par toute l'application. AuthContext.
 
 Le backend
 
-Le dossier backend/ contient le programme Python qui tourne sur un serveur et que le frontend interroge. Le fichier main.py en est le point d'entrée au sens classique : il crée l'application FastAPI, y branche tous les modules et la rend joignable. Tu le lances avec uvicorn main:app --reload. Le requirements.txt est l'équivalent Python du package.json : la liste des bibliothèques à installer avec pip install -r requirements.txt. Le .env du backend contient les secrets (mot de passe de la base de données, clé de chiffrement des sessions) et ne doit jamais être publié.
+Le dossier backend/ contient le programme Python qui tourne sur un serveur et que le frontend interroge. Il est organisé en couches, comme vu dans le cours : chaque couche n'appelle que la couche voisine, routes → services → modèles → base de données. Le fichier app.py crée l'application Flask et enregistre les routes. Tu le lances avec flask --app app run. Le requirements.txt est la liste des bibliothèques à installer avec pip install -r requirements.txt. Le .env du backend contient les secrets (clé secrète de session) et ne doit jamais être publié.
 
-Dans app/, config.py lit ces variables d'environnement et les met à disposition du reste du code. database.py établit la connexion à la base de données, où seront stockées les comptes, posts, événements et annonces. Pour 10 000 utilisatrices, PostgreSQL est un choix standard et largement suffisant. security.py gère l'authentification : hachage des mots de passe (on ne les stocke jamais en clair) et création des jetons de session, de petits justificatifs signés que le frontend renvoie à chaque requête pour prouver qui il est.
+config.py lit les variables d'environnement. db.py ouvre la connexion sqlite3 à la base, et schema.sql décrit les tables directement en SQL : clés primaires, clés étrangères, contraintes et ON DELETE CASCADE. On n'utilise pas d'ORM, pour que le SQL reste visible, comme dans le cours. SQLite suffit pour un prototype.
 
-Les trois sous-dossiers suivants fonctionnent ensemble. Dans models/, tu décris la structure des tables de la base en Python : une classe Utilisatrice avec nom, école, promo, email ; une classe Post ; une classe Evenement ; une classe Annonce avec un champ categorie (nourriture, protections hygiéniques, sorties sportives, objets trouvés) ; une classe ArticleGardeRobe avec la photo, le type d'habit et un indicateur « prêtable ». Une bibliothèque appelée ORM (SQLAlchemy) traduit ces classes en vraies tables, ce qui t'évite d'écrire du SQL à la main. Dans schemas/, tu définis ce que l'API accepte en entrée et renvoie en sortie, avec validation automatique (un email doit ressembler à un email, par exemple). On sépare les deux parce que la table contient des champs internes, comme le mot de passe haché, qui ne doivent jamais sortir par l'API. Dans routers/, chaque fichier regroupe les « routes » d'un domaine, c'est-à-dire les adresses que le frontend peut appeler. auth.py gère inscription et connexion, posts.py gère la création et la lecture des posts, et de même pour evenements.py, annonces.py, garde_robe.py et rencontres.py. Le dossier services/ accueille la logique plus complexe qui ne relève pas d'une simple route, comme l'envoi d'emails de confirmation ou le redimensionnement des photos téléversées.
+Dans modeles/, chaque fichier contient les requêtes SQL d'une entité : Utilisatrice, Post, Evenement, Annonce (avec sa catégorie : nourriture, protections hygiéniques, sorties sportives, objets trouvés) et ArticleGardeRobe (photo, type d'habit, indicateur « prêtable »). Dans services/, on écrit les règles métier, par exemple qui peut modifier une annonce ou comment un vêtement est prêté. Dans routes/, chaque fichier regroupe les adresses d'un domaine (auth, posts, evenements, annonces, garde_robe, rencontres, utilisatrices). Elles renvoient du JSON et sont documentées automatiquement par flask-restx, avec une interface Swagger. L'authentification se fait par une session dans un cookie (flask.session), et les mots de passe sont hachés avec werkzeug.security.
 
-Le dossier migrations/ est géré par l'outil Alembic. Quand tu modifies un modèle (tu ajoutes un champ « taille » aux vêtements), Alembic génère un script qui met à jour la base existante sans perdre les données. Il garde ainsi l'historique de l'évolution de la structure. Enfin, tests/ contient des tests automatiques qui vérifient que ton code fait toujours ce qu'il doit après chaque modification.
+Les photos de garde-robe sont stockées dans uploads/, et la base ne garde que leur chemin. Les tests sont dans tests/ : pytest pour les modèles et les routes (avec le client de test Flask), hypothesis pour la validation, des doctests dans les fonctions utilitaires, et coverage pour mesurer la couverture.
 
 Deux points à anticiper
 
 Les photos de garde-robe ne se stockent pas dans la base de données, qui n'est pas faite pour ça. On les place dans un espace de stockage de fichiers (le dossier du serveur au début, puis un service dédié comme Cloudflare R2 ou AWS S3) et la base ne retient que leur adresse. L'autre point est la confiance. Un réseau réservé aux femmes ingénieures qui s'échangent des objets intimes suppose une vérification à l'inscription (email d'école obligatoire, par exemple) et des outils de signalement. Ces briques se prévoient dès le début, car on les ajoute difficilement après coup.
 
-Si tu veux t'épargner l'essentiel du backend, il existe aussi une voie plus rapide : un service comme Supabase fournit directement la base de données, les comptes et le stockage de photos, et tu ne gardes que le frontend. Pour un premier prototype présentable, c'est souvent plus efficace, et tu pourras toujours migrer vers un backend maison plus tard.
+Supabase est écarté pour l'instant : le but du projet est de faire le backend soi-même, avec les outils vus en cours.

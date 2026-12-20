@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+
+{% block titre %}Accueil · AURÉA{% endblock %}
+
+{% block styles %}
+<link rel="stylesheet" href="{{ url_for('static', filename='styles/navigation.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='styles/accueil.css') }}">
+{% endblock %}
+
+{% block contenu %}
+{% set page_active = "accueil" %}
+{% include "_navigation.html" %}
+
+<main class="fil" id="fil" data-api="{{ url_for('accueil.api_posts') }}"></main>
+<div class="etat-fil" id="etat-fil" role="status"></div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/menu.js') }}"></script>
+<script src="{{ url_for('static', filename='js/accueil.js') }}"></script>
+{% endblock %}
