@@ -4,7 +4,7 @@ from flask import Flask
 
 import config
 import db
-from routes import accueil, auth, profil
+from routes import accueil, auth, contact, profil
 
 RACINE = Path(__file__).resolve().parent.parent
 
@@ -21,6 +21,7 @@ def create_app():
     app.register_blueprint(auth.bp)
     app.register_blueprint(accueil.bp)
     app.register_blueprint(profil.bp)
+    app.register_blueprint(contact.bp)
     return app
 
 

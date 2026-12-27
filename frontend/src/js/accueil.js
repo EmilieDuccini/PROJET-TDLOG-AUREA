@@ -44,6 +44,22 @@ function depuis(dateSql) {
   return `il y a ${Math.round(heures / 24)} j`;
 }
 
+async function supprimer(donnees, article) {
+  if (!window.confirm("Supprimer cette publication ? Tu ne pourras pas la récupérer.")) {
+    return;
+  }
+  try {
+    const reponse = await fetch(`${adresseApi}/${donnees.id}/supprimer`, { method: "POST" });
+    if (!reponse.ok) {
+      throw new Error(`Erreur ${reponse.status}`);
+    }
+    article.remove();
+    remplirSiCourt();
+  } catch (erreur) {
+    window.alert("La publication n'a pas pu être supprimée. Réessaie.");
+  }
+}
+
 function carte(donnees) {
   const article = creer("article", "publication");
 
@@ -53,7 +69,14 @@ function carte(donnees) {
   infos.appendChild(creer("div", "meta", `${donnees.ecole} · ${depuis(donnees.date)}`));
   entete.appendChild(creer("div", "avatar", donnees.initiales));
   entete.appendChild(infos);
-  entete.appendChild(bouton("plus", "Plus d'options", "dots"));
+  if (donnees.a_moi) {
+    const corbeille = creer("button", "supprimer", "Supprimer");
+    corbeille.type = "button";
+    corbeille.addEventListener("click", () => supprimer(donnees, article));
+    entete.appendChild(corbeille);
+  } else {
+    entete.appendChild(bouton("plus", "Plus d'options", "dots"));
+  }
   article.appendChild(entete);
 
   if (donnees.avec_photo) {
@@ -88,7 +111,11 @@ function carte(donnees) {
     article.appendChild(legende);
   }
 
-  article.appendChild(creer("div", "commentaires", `Voir les ${donnees.commentaires} commentaires`));
+  article.appendChild(creer(
+    "div",
+    "commentaires",
+    donnees.commentaires === 0 ? "Aucun commentaire" : `Voir les ${donnees.commentaires} commentaires`
+  ));
 
   aime.addEventListener("click", () => {
     const actif = aime.classList.toggle("actif");

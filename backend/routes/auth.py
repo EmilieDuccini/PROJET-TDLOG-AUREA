@@ -8,9 +8,24 @@ from modeles import utilisatrice
 
 bp = Blueprint("auth", __name__)
 
-ECOLES = ["ENPC", "Centrale Paris", "Mines Paris", "ENSTA", "ENSAE", "Polytechnique"]
+DOMAINES = {
+    "ENPC": ["enpc.fr"],
+    "Centrale Paris": ["centralesupelec.fr", "student-cs.fr"],
+    "Mines Paris": ["minesparis.psl.eu"],
+    "ENSTA": ["ensta.fr", "ensta-paris.fr"],
+    "ENSAE": ["ensae.fr"],
+    "Polytechnique": ["polytechnique.edu"],
+}
+ECOLES = list(DOMAINES)
 EMAIL_VALIDE = re.compile(r"^[^\s@]+@[^\s@]+\.[^\s@]{2,}$")
 
+
+def email_de_l_ecole(email, ecole):
+    domaine = email.split("@")[-1]
+    return any(
+        domaine == autorise or domaine.endswith("." + autorise)
+        for autorise in DOMAINES[ecole]
+    )
 
 def afficher(mode, erreurs=None, valeurs=None, code=200):
     page = render_template(
@@ -67,6 +82,8 @@ def inscription():
         erreurs["ecole"] = "Choisissez votre école"
     if not EMAIL_VALIDE.match(email):
         erreurs["email"] = "Cette adresse email ne semble pas valide"
+    elif ecole in DOMAINES and not email_de_l_ecole(email, ecole):
+        erreurs["email"] = "Utilisez l'adresse email de votre école"
     if len(mot_de_passe) < 8:
         erreurs["mot_de_passe"] = "Au moins 8 caractères"
     identifiant = None

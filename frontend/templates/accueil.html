@@ -11,6 +11,13 @@
 {% set page_active = "accueil" %}
 {% include "_navigation.html" %}
 
+<form class="publier" method="post" action="{{ url_for('accueil.publier') }}">
+  <label for="contenu">Quoi de neuf ?</label>
+  <textarea id="contenu" name="contenu" rows="3" maxlength="{{ longueur_max }}" required
+            placeholder="Une question, un bon plan, une sortie…"></textarea>
+  <button type="submit">Publier</button>
+</form>
+
 <main class="fil" id="fil" data-api="{{ url_for('accueil.api_posts') }}"></main>
 <div class="etat-fil" id="etat-fil" role="status"></div>
 {% endblock %}

@@ -31,3 +31,12 @@ def completer_description(email, description):
         (description, email),
     )
     connexion.commit()
+
+
+def modifier_description(identifiant, description):
+    connexion = get_db()
+    connexion.execute(
+        "UPDATE utilisatrice SET description = ? WHERE id = ?",
+        (description, identifiant),
+    )
+    connexion.commit()

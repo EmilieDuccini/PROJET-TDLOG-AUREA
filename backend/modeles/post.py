@@ -3,7 +3,7 @@ from db import get_db
 
 def lister(avant_id=None, limite=5):
     requete = (
-        "SELECT post.id, post.contenu, post.avec_photo, post.couleur_photo, "
+        "SELECT post.id, post.auteur_id, post.contenu, post.avec_photo, post.couleur_photo, "
         "post.nb_likes, post.nb_commentaires, post.date_creation, "
         "utilisatrice.nom AS auteur_nom, "
         "utilisatrice.ecole AS auteur_ecole, "
@@ -52,3 +52,13 @@ def creer(auteur_id, contenu, avec_photo=False, couleur_photo=None,
         )
     connexion.commit()
     return curseur.lastrowid
+
+
+def supprimer(identifiant, auteur_id):
+    connexion = get_db()
+    curseur = connexion.execute(
+        "DELETE FROM post WHERE id = ? AND auteur_id = ?",
+        (identifiant, auteur_id),
+    )
+    connexion.commit()
+    return curseur.rowcount > 0

@@ -1,3 +1,49 @@
+.publier {
+  display: flex;
+  flex-direction: column;
+  margin: 12px 12px 0;
+  padding: 14px;
+  border: var(--border-width-thin) solid var(--color-secondary);
+  border-radius: var(--radius-lg);
+  background: var(--color-primary-light);
+}
+
+.publier label {
+  margin-bottom: var(--spacing-2);
+  font-family: var(--font-heading);
+  font-weight: var(--font-weight-semibold);
+  font-size: var(--font-size-md);
+}
+
+.publier textarea {
+  width: 100%;
+  padding: 12px;
+  border: var(--border-width-thin) solid var(--color-secondary);
+  border-radius: var(--radius-md);
+  background: var(--color-primary);
+  font: inherit;
+  color: inherit;
+  resize: vertical;
+}
+
+.publier textarea::placeholder {
+  color: var(--color-placeholder);
+}
+
+.publier button {
+  align-self: flex-end;
+  margin-top: var(--spacing-3);
+  padding: 10px 20px;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: var(--color-secondary);
+  font-weight: var(--font-weight-bold);
+}
+
+.publier button:hover {
+  background: var(--color-secondary-light);
+}
+
 .fil {
   padding: 12px;
 }
@@ -48,6 +94,19 @@
   font-size: 18px;
 }
 
+.supprimer {
+  margin-left: auto;
+  padding: 6px;
+  border: 0;
+  background: none;
+  font-size: 13px;
+  color: var(--color-border);
+}
+
+.supprimer:hover {
+  text-decoration: underline;
+}
+
 .photo {
   display: grid;
   place-items: center;
@@ -59,6 +118,8 @@
   padding: 4px 14px 14px;
   font-size: var(--font-size-md);
   line-height: 1.5;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
 }
 
 .actions {
@@ -131,6 +192,12 @@
     max-width: 620px;
     margin: 0 auto;
     padding: 28px 0 12px;
+  }
+
+  .publier {
+    width: 620px;
+    max-width: 100%;
+    margin: 28px auto 0;
   }
 
   .etat-fil {

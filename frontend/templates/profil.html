@@ -31,6 +31,16 @@
   <p class="profil-description vide">Ajoute une description pour te présenter.</p>
   {% endif %}
 
+  <details class="profil-edition">
+    <summary><i class="ti ti-pencil"></i>{{ "Modifier ma description" if description else "Ajouter une description" }}</summary>
+    <form method="post" action="{{ url_for('profil.enregistrer_description') }}">
+      <label for="description">Ta description ({{ longueur_max }} caractères maximum)</label>
+      <textarea id="description" name="description" rows="4" maxlength="{{ longueur_max }}"
+                placeholder="Tes études, tes passions, ce que tu cherches ici…">{{ description or "" }}</textarea>
+      <button type="submit">Enregistrer</button>
+    </form>
+  </details>
+
   <nav class="onglets" role="tablist" aria-label="Contenu du profil">
     <button class="onglet actif" type="button" role="tab" id="onglet-publications"
             aria-selected="true" aria-controls="panneau-publications" data-cible="panneau-publications">

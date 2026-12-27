@@ -1,9 +1,11 @@
-from flask import Blueprint, redirect, render_template, session, url_for
+from flask import Blueprint, redirect, render_template, request, session, url_for
 
 from modeles import post, utilisatrice
 from routes.outils import couleur_sure, initiales
 
 bp = Blueprint("profil", __name__)
+
+LONGUEUR_DESCRIPTION = 300
 
 
 @bp.get("/profil")
@@ -32,7 +34,18 @@ def page_profil():
         email=compte["email"],
         ecole=ecole,
         description=compte["description"],
+        longueur_max=LONGUEUR_DESCRIPTION,
         initiales=initiales(compte["nom"]),
         publications=publications,
         nb_publications=post.compter_par_auteur(identifiant),
     )
+
+
+@bp.post("/profil/description")
+def enregistrer_description():
+    identifiant = session.get("utilisatrice_id")
+    if identifiant is None:
+        return redirect(url_for("auth.page_connexion"))
+    texte = request.form.get("description", "").replace("\r\n", "\n").strip()
+    utilisatrice.modifier_description(identifiant, texte[:LONGUEUR_DESCRIPTION] or None)
+    return redirect(url_for("profil.page_profil"))
