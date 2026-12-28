@@ -77,6 +77,13 @@
   text-decoration: none;
 }
 
+.avatar img {
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  object-fit: cover;
+}
+
 .auteur {
   font-weight: var(--font-weight-bold);
   font-size: 15px;
@@ -184,6 +191,91 @@
   padding: 4px 12px 14px;
   font-size: 13px;
   color: var(--color-border);
+}
+
+.commentaires-bascule {
+  border: 0;
+  background: none;
+  text-align: left;
+}
+
+.commentaires-bascule:hover {
+  text-decoration: underline;
+}
+
+.commentaires-liste {
+  list-style: none;
+}
+
+.commentaire {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-top: 12px;
+  color: var(--color-background);
+}
+
+.commentaire .avatar {
+  width: 30px;
+  height: 30px;
+  font-size: var(--font-size-xs);
+}
+
+.commentaire-corps {
+  min-width: 0;
+  font-size: var(--font-size-sm);
+  line-height: 1.4;
+}
+
+.commentaire-corps .auteur {
+  font-size: inherit;
+}
+
+.commentaire-corps p {
+  overflow-wrap: anywhere;
+}
+
+.commentaire .supprimer {
+  flex: none;
+  padding: 0 6px;
+}
+
+.commentaires-message:not(:empty) {
+  margin-top: 10px;
+}
+
+.commentaires-formulaire {
+  display: flex;
+  gap: var(--spacing-2);
+  margin-top: 12px;
+}
+
+.commentaires-formulaire input {
+  flex: 1;
+  min-width: 0;
+  padding: 8px 12px;
+  border: var(--border-width-thin) solid var(--color-secondary);
+  border-radius: var(--radius-md);
+  background: var(--color-primary);
+  color: var(--color-background);
+  font-size: var(--font-size-base);
+}
+
+.commentaires-formulaire input::placeholder {
+  color: var(--color-placeholder);
+}
+
+.commentaires-formulaire button {
+  padding: 8px 14px;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: var(--color-secondary);
+  color: var(--color-background);
+  font-weight: var(--font-weight-bold);
+}
+
+.commentaires-formulaire button:hover {
+  background: var(--color-secondary-light);
 }
 
 .etat-fil {

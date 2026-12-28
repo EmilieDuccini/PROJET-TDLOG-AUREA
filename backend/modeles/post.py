@@ -1,18 +1,24 @@
 from db import get_db
 
 
+# Le premier paramètre est toujours l'utilisatrice qui regarde (pour aime_par_moi).
+SELECTION = (
+    "SELECT post.id, post.auteur_id, post.contenu, post.avec_photo, post.couleur_photo, "
+    "post.nb_likes + (SELECT COUNT(*) FROM aime WHERE aime.post_id = post.id) AS nb_likes, "
+    "EXISTS (SELECT 1 FROM aime WHERE aime.post_id = post.id "
+    "AND aime.utilisatrice_id = ?) AS aime_par_moi, "
+    "(SELECT COUNT(*) FROM commentaire WHERE commentaire.post_id = post.id) "
+    "AS nb_commentaires, post.date_creation, "
+    "utilisatrice.nom AS auteur_nom, "
+    "utilisatrice.ecole AS auteur_ecole, "
+    "utilisatrice.promo AS auteur_promo, "
+    "utilisatrice.photo AS auteur_photo "
+    "FROM post JOIN utilisatrice ON utilisatrice.id = post.auteur_id "
+)
+
+
 def lister(lectrice_id, avant_id=None, limite=5):
-    requete = (
-        "SELECT post.id, post.auteur_id, post.contenu, post.avec_photo, post.couleur_photo, "
-        "post.nb_likes + (SELECT COUNT(*) FROM aime WHERE aime.post_id = post.id) AS nb_likes, "
-        "EXISTS (SELECT 1 FROM aime WHERE aime.post_id = post.id "
-        "AND aime.utilisatrice_id = ?) AS aime_par_moi, "
-        "post.nb_commentaires, post.date_creation, "
-        "utilisatrice.nom AS auteur_nom, "
-        "utilisatrice.ecole AS auteur_ecole, "
-        "utilisatrice.promo AS auteur_promo "
-        "FROM post JOIN utilisatrice ON utilisatrice.id = post.auteur_id "
-    )
+    requete = SELECTION
     parametres = [lectrice_id]
     if avant_id is not None:
         requete += "WHERE post.id < ? "
@@ -22,11 +28,17 @@ def lister(lectrice_id, avant_id=None, limite=5):
     return get_db().execute(requete, parametres).fetchall()
 
 
-def lister_par_auteur(auteur_id, limite=30):
+def trouver(lectrice_id, identifiant):
+    return get_db().execute(
+        SELECTION + "WHERE post.id = ?", (lectrice_id, identifiant)
+    ).fetchone()
+
+
+def lister_par_auteur(auteur_id):
     return get_db().execute(
         "SELECT id, contenu, avec_photo, couleur_photo, date_creation "
-        "FROM post WHERE auteur_id = ? ORDER BY id DESC LIMIT ?",
-        (auteur_id, limite),
+        "FROM post WHERE auteur_id = ? ORDER BY id DESC",
+        (auteur_id,),
     ).fetchall()
 
 

@@ -6,6 +6,7 @@ CREATE TABLE IF NOT EXISTS utilisatrice (
     ecole TEXT NOT NULL,
     promo INTEGER,
     description TEXT,
+    photo TEXT,
     email TEXT NOT NULL UNIQUE,
     mot_de_passe_hache TEXT NOT NULL,
     date_creation TEXT NOT NULL DEFAULT (datetime('now'))
@@ -33,3 +34,16 @@ CREATE TABLE IF NOT EXISTS aime (
     FOREIGN KEY (post_id) REFERENCES post (id) ON DELETE CASCADE,
     FOREIGN KEY (utilisatrice_id) REFERENCES utilisatrice (id) ON DELETE CASCADE
 );
+
+-- Le nombre affiché est compté ici ; post.nb_commentaires (chiffre fictif de seed.py) n'est plus lu.
+CREATE TABLE IF NOT EXISTS commentaire (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    post_id INTEGER NOT NULL,
+    auteur_id INTEGER NOT NULL,
+    contenu TEXT NOT NULL,
+    date_creation TEXT NOT NULL DEFAULT (datetime('now')),
+    FOREIGN KEY (post_id) REFERENCES post (id) ON DELETE CASCADE,
+    FOREIGN KEY (auteur_id) REFERENCES utilisatrice (id) ON DELETE CASCADE
+);
+
+CREATE INDEX IF NOT EXISTS index_commentaire_post ON commentaire (post_id);

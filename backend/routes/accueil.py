@@ -1,7 +1,7 @@
 from flask import Blueprint, jsonify, redirect, render_template, request, session, url_for
 
 from modeles import post, utilisatrice
-from routes.outils import couleur_sure, initiales
+from routes.outils import adresse_photo, couleur_sure, initiales
 
 bp = Blueprint("accueil", __name__)
 
@@ -26,6 +26,7 @@ def vers_json(ligne):
         "auteur": ligne["auteur_nom"],
         "profil": url_for("profil.page_profil_autre", identifiant=ligne["auteur_id"]),
         "initiales": initiales(ligne["auteur_nom"]),
+        "photo_profil": adresse_photo(ligne["auteur_photo"]),
         "ecole": ecole_promo(ligne),
         "contenu": ligne["contenu"],
         "avec_photo": bool(ligne["avec_photo"]),
@@ -69,6 +70,16 @@ def api_posts():
         "posts": [vers_json(ligne) for ligne in lignes],
         "suivant": lignes[-1]["id"] if il_en_reste else None,
     })
+
+
+@bp.get("/api/posts/<int:identifiant>")
+def api_post(identifiant):
+    if not est_connectee():
+        return jsonify({"erreur": "non connectee"}), 401
+    ligne = post.trouver(session["utilisatrice_id"], identifiant)
+    if ligne is None:
+        return jsonify({"erreur": "publication introuvable"}), 404
+    return jsonify(vers_json(ligne))
 
 
 @bp.post("/api/posts/<int:identifiant>/supprimer")

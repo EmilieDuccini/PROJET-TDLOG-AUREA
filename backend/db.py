@@ -29,6 +29,7 @@ def init_db():
     connexion = get_db()
     connexion.executescript(schema)
     ajouter_colonne_si_absente(connexion, "utilisatrice", "description", "TEXT")
+    ajouter_colonne_si_absente(connexion, "utilisatrice", "photo", "TEXT")
     connexion.commit()
 
 

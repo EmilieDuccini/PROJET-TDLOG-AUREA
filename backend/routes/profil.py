@@ -1,16 +1,25 @@
-from flask import Blueprint, redirect, render_template, request, session, url_for
+from pathlib import Path
+from uuid import uuid4
+
+from flask import (
+    Blueprint, current_app, jsonify, redirect, render_template, request,
+    send_from_directory, session, url_for,
+)
 
 from modeles import post, utilisatrice
-from routes.outils import couleur_sure, initiales
+from routes.outils import adresse_photo, couleur_sure, initiales
 
 bp = Blueprint("profil", __name__)
 
 LONGUEUR_DESCRIPTION = 300
+PROMO_MIN, PROMO_MAX = 1950, 2050
+DEBUT_JPEG = b"\xff\xd8\xff"
 
 
 def afficher_profil(compte, est_moi):
     publications = [
         {
+            "id": ligne["id"],
             "avec_photo": bool(ligne["avec_photo"]),
             "couleur": couleur_sure(ligne["couleur_photo"]),
             "contenu": ligne["contenu"],
@@ -26,6 +35,10 @@ def afficher_profil(compte, est_moi):
         nom=compte["nom"],
         email=compte["email"],
         ecole=ecole,
+        promo=compte["promo"],
+        promo_min=PROMO_MIN,
+        promo_max=PROMO_MAX,
+        photo=adresse_photo(compte["photo"]),
         description=compte["description"],
         longueur_max=LONGUEUR_DESCRIPTION,
         initiales=initiales(compte["nom"]),
@@ -58,11 +71,65 @@ def page_profil_autre(identifiant):
     return afficher_profil(compte, est_moi=False)
 
 
-@bp.post("/profil/description")
-def enregistrer_description():
+def compte_connecte():
     identifiant = session.get("utilisatrice_id")
-    if identifiant is None:
+    return None if identifiant is None else utilisatrice.trouver_par_id(identifiant)
+
+
+@bp.post("/profil/modifier")
+def modifier_profil():
+    compte = compte_connecte()
+    if compte is None:
+        session.clear()
         return redirect(url_for("auth.page_connexion"))
-    texte = request.form.get("description", "").replace("\r\n", "\n").strip()
-    utilisatrice.modifier_description(identifiant, texte[:LONGUEUR_DESCRIPTION] or None)
+    description = request.form.get("description", "").replace("\r\n", "\n").strip()
+    promo = request.form.get("promo", "").strip()
+    if not promo:
+        promo = None
+    elif promo.isdecimal() and PROMO_MIN <= int(promo) <= PROMO_MAX:
+        promo = int(promo)
+    else:
+        promo = compte["promo"]  # valeur invalide : on garde l'ancienne
+    utilisatrice.modifier(compte["id"], description[:LONGUEUR_DESCRIPTION] or None, promo)
     return redirect(url_for("profil.page_profil"))
+
+
+def effacer_fichier(nom_fichier):
+    if nom_fichier:
+        (Path(current_app.config["UPLOADS"]) / nom_fichier).unlink(missing_ok=True)
+
+
+@bp.post("/api/profil/photo")
+def changer_photo():
+    compte = compte_connecte()
+    if compte is None:
+        return jsonify({"erreur": "non connectee"}), 401
+    fichier = request.files.get("photo")
+    contenu = fichier.read() if fichier else b""
+    # Le navigateur convertit toujours la photo en JPEG (voir profil.js).
+    if not contenu.startswith(DEBUT_JPEG):
+        return jsonify({"erreur": "image JPEG attendue"}), 400
+    dossier = Path(current_app.config["UPLOADS"])
+    dossier.mkdir(parents=True, exist_ok=True)
+    nom_fichier = f"{uuid4().hex}.jpg"
+    (dossier / nom_fichier).write_bytes(contenu)
+    utilisatrice.modifier_photo(compte["id"], nom_fichier)
+    effacer_fichier(compte["photo"])
+    return jsonify({"photo": adresse_photo(nom_fichier)})
+
+
+@bp.delete("/api/profil/photo")
+def retirer_photo():
+    compte = compte_connecte()
+    if compte is None:
+        return jsonify({"erreur": "non connectee"}), 401
+    utilisatrice.modifier_photo(compte["id"], None)
+    effacer_fichier(compte["photo"])
+    return jsonify({"photo": None})
+
+
+@bp.get("/photos/<nom_fichier>")
+def photo(nom_fichier):
+    if "utilisatrice_id" not in session:
+        return redirect(url_for("auth.page_connexion"))
+    return send_from_directory(current_app.config["UPLOADS"], nom_fichier)

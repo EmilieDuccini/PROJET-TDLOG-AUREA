@@ -4,6 +4,7 @@
 
 {% block styles %}
 <link rel="stylesheet" href="{{ url_for('static', filename='styles/navigation.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='styles/accueil.css') }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='styles/profil.css') }}">
 {% endblock %}
 
@@ -16,7 +17,9 @@
   <a class="profil-fermer" id="fermer-profil" href="{{ url_for('accueil.page_accueil') }}" aria-label="Fermer le profil" title="Fermer">&times;</a>
   {% endif %}
   <section class="profil-tete">
-    <div class="avatar-grand">{{ initiales }}</div>
+    <div class="avatar-grand">
+      {% if photo %}<img src="{{ photo }}" alt="Photo de {{ nom }}">{% else %}{{ initiales }}{% endif %}
+    </div>
     <div class="profil-identite">
       <h1>{{ nom }}</h1>
       <p class="profil-email"><i class="ti ti-mail"></i><span>{{ email }}</span></p>
@@ -36,8 +39,17 @@
 
   {% if est_moi %}
   <details class="profil-edition">
-    <summary><i class="ti ti-pencil"></i>{{ "Modifier ma description" if description else "Ajouter une description" }}</summary>
-    <form method="post" action="{{ url_for('profil.enregistrer_description') }}">
+    <summary><i class="ti ti-pencil"></i>Modifier mon profil</summary>
+    <div class="profil-photo" id="profil-photo" data-api="{{ url_for('profil.changer_photo') }}">
+      <label for="photo">Ta photo de profil</label>
+      <input id="photo" type="file" accept="image/*">
+      {% if photo %}<button type="button" id="retirer-photo">Retirer ma photo</button>{% endif %}
+      <p id="etat-photo" role="status"></p>
+    </div>
+    <form method="post" action="{{ url_for('profil.modifier_profil') }}">
+      <label for="promo">Ta promo (année)</label>
+      <input id="promo" name="promo" type="number" min="{{ promo_min }}" max="{{ promo_max }}"
+             value="{{ promo or '' }}" placeholder="2027">
       <label for="description">Ta description ({{ longueur_max }} caractères maximum)</label>
       <textarea id="description" name="description" rows="4" maxlength="{{ longueur_max }}"
                 placeholder="Tes études, tes passions, ce que tu cherches ici…">{{ description or "" }}</textarea>
@@ -66,9 +78,10 @@
     <div class="grille">
       {% for publication in publications %}
       {% if publication.avec_photo %}
-      <div class="tuile tuile-photo" style="background: {{ publication.couleur }}"><i class="ti ti-photo"></i></div>
+      <button class="tuile tuile-photo" type="button" data-publication="{{ publication.id }}"
+              aria-label="{{ publication.contenu }}" style="background: {{ publication.couleur }}"><i class="ti ti-photo"></i></button>
       {% else %}
-      <div class="tuile tuile-texte"><p>{{ publication.contenu }}</p></div>
+      <button class="tuile tuile-texte" type="button" data-publication="{{ publication.id }}"><span>{{ publication.contenu }}</span></button>
       {% endif %}
       {% endfor %}
     </div>
@@ -96,9 +109,16 @@
     </div>
   </section>
 </main>
+
+<dialog class="fenetre" id="fenetre" aria-label="Publication">
+  <button class="fenetre-fermer" id="fermer-fenetre" type="button" aria-label="Fermer">&times;</button>
+  <div id="contenu-fenetre"></div>
+</dialog>
 {% endblock %}
 
 {% block scripts %}
 <script src="{{ url_for('static', filename='js/menu.js') }}"></script>
+<script src="{{ url_for('static', filename='js/commentaires.js') }}"></script>
+<script src="{{ url_for('static', filename='js/publication.js') }}"></script>
 <script src="{{ url_for('static', filename='js/profil.js') }}"></script>
 {% endblock %}

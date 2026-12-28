@@ -18,11 +18,13 @@
   <button type="submit">Publier</button>
 </form>
 
-<main class="fil" id="fil" data-api="{{ url_for('accueil.api_posts') }}"></main>
+<main class="fil" id="fil"></main>
 <div class="etat-fil" id="etat-fil" role="status"></div>
 {% endblock %}
 
 {% block scripts %}
 <script src="{{ url_for('static', filename='js/menu.js') }}"></script>
+<script src="{{ url_for('static', filename='js/commentaires.js') }}"></script>
+<script src="{{ url_for('static', filename='js/publication.js') }}"></script>
 <script src="{{ url_for('static', filename='js/accueil.js') }}"></script>
 {% endblock %}
