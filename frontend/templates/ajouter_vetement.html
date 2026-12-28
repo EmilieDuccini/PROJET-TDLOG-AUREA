@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+
+{% block titre %}Ajouter un vêtement · AURÉA{% endblock %}
+
+{% block styles %}
+<link rel="stylesheet" href="{{ url_for('static', filename='styles/publier.css') }}">
+{% endblock %}
+
+{% block contenu %}
+<main class="publier-page">
+  <header class="publier-entete">
+    <a class="publier-fermer" href="{{ url_for('garde_robe.page_armoire') }}" aria-label="Annuler"><i class="ti ti-x"></i></a>
+    <h1>Ajouter un vêtement</h1>
+    <button class="publier-envoyer" id="envoyer" type="button" disabled>Publier</button>
+  </header>
+
+  <form class="publier-formulaire" id="formulaire-publication" novalidate data-type="vetement"
+        data-adresse="{{ url_for('garde_robe.creer_vetement') }}" data-retour="{{ url_for('garde_robe.page_armoire') }}">
+    <label class="publier-photo" id="zone-photo" for="photo">
+      <input id="photo" type="file" accept="image/*" hidden>
+      <span class="publier-photo-vide" id="photo-vide"><i class="ti ti-photo-plus"></i><span>Photo du vêtement</span></span>
+      <img id="apercu" alt="Aperçu de ta photo" hidden>
+      <button class="publier-retirer" id="retirer-photo" type="button" aria-label="Retirer la photo" hidden><i class="ti ti-x"></i></button>
+    </label>
+    <fieldset class="choix-mode">
+      <legend class="publier-label">Tu le prêtes ou tu le donnes ?</legend>
+      <label><input type="radio" name="mode" value="pret" checked><span><i class="ti ti-refresh"></i>Je prête</span></label>
+      <label><input type="radio" name="mode" value="don"><span><i class="ti ti-gift"></i>Je donne</span></label>
+    </fieldset>
+    <label class="publier-label" for="titre">Titre</label>
+    <input class="champ-texte" id="titre" name="titre" type="text" maxlength="{{ longueur_titre }}" required placeholder="Robe longue bleu nuit">
+    <div class="deux-colonnes">
+      <div>
+        <label class="publier-label" for="categorie">Type</label>
+        <select class="champ-texte" id="categorie" name="categorie" required>
+          <option value="">Choisir…</option>
+          {% for code, libelle in categories.items() %}<option value="{{ code }}">{{ libelle }}</option>{% endfor %}
+        </select>
+      </div>
+      <div>
+        <label class="publier-label" for="taille">Taille</label>
+        <select class="champ-texte" id="taille" name="taille" required>
+          <option value="">Choisir…</option>
+          {% for taille in tailles %}<option>{{ taille }}</option>{% endfor %}
+        </select>
+      </div>
+    </div>
+    <label class="publier-label" for="lieu">Où le récupérer ?</label>
+    <input class="champ-texte" id="lieu" name="lieu" type="text" maxlength="{{ longueur_titre }}" required placeholder="Résidence Meunier, Champs-sur-Marne">
+    <label class="publier-label" for="contenu">Description (facultatif)</label>
+    <textarea id="contenu" name="description" rows="4" maxlength="{{ longueur_description }}" placeholder="État, matière, occasion…"></textarea>
+    <p class="publier-compteur"><span id="compteur">0</span> / {{ longueur_description }}</p>
+    <p class="publier-etat" id="etat" role="status"></p>
+  </form>
+</main>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/publier.js') }}"></script>
+{% endblock %}

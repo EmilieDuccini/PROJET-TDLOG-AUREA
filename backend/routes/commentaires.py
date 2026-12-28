@@ -9,6 +9,17 @@ LONGUEUR_COMMENTAIRE = 300
 
 
 def vers_json(ligne):
+    if ligne["autrice_anonyme"]:
+        return {
+            "id": ligne["id"],
+            "a_moi": ligne["auteur_id"] == session.get("utilisatrice_id"),
+            "auteur": "L'autrice (anonyme)",
+            "profil": None,
+            "initiales": "?",
+            "photo_profil": None,
+            "contenu": ligne["contenu"],
+            "date": ligne["date_creation"],
+        }
     return {
         "id": ligne["id"],
         "a_moi": ligne["auteur_id"] == session.get("utilisatrice_id"),

@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+
+{% block titre %}Recherche · AURÉA{% endblock %}
+
+{% block styles %}
+<link rel="stylesheet" href="{{ url_for('static', filename='styles/navigation.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='styles/accueil.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='styles/recherche.css') }}">
+{% endblock %}
+
+{% block contenu %}
+{% set page_active = "recherche" %}
+{% include "_navigation.html" %}
+
+<main class="recherche">
+  <form class="barre-recherche" id="formulaire-recherche" role="search">
+    <i class="ti ti-search"></i>
+    <input type="search" id="champ-recherche" maxlength="100" autocomplete="off" autofocus
+           placeholder="Une personne, une robe, une soirée…" aria-label="Rechercher">
+  </form>
+  <div class="puces">
+    <button class="puce active" type="button" aria-pressed="true" data-genre="">Tout</button>
+    <button class="puce" type="button" aria-pressed="false" data-genre="profils">Profils</button>
+    <button class="puce" type="button" aria-pressed="false" data-genre="vetements">Garde-robe</button>
+    <button class="puce" type="button" aria-pressed="false" data-genre="evenements">Événements</button>
+    <button class="puce" type="button" aria-pressed="false" data-genre="entraide">Entraide</button>
+    <button class="puce" type="button" aria-pressed="false" data-genre="publications">Publications</button>
+  </div>
+  <section class="idees" id="accueil-recherche">
+    <h2>Quelques idées</h2>
+    <div class="puces">
+      {% for idee in ("robe de gala", "ski", "soirée", "raclette", "Centrale", "stage") %}
+      <button class="puce" type="button" data-idee="{{ idee }}">{{ idee }}</button>
+      {% endfor %}
+    </div>
+  </section>
+  <div id="resultats" aria-live="polite"></div>
+</main>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/menu.js') }}"></script>
+<script src="{{ url_for('static', filename='js/recherche.js') }}"></script>
+{% endblock %}

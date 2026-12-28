@@ -1,7 +1,15 @@
 import sqlite3
+import unicodedata
 from pathlib import Path
 
 from flask import current_app, g
+
+
+def simplifier(texte):
+    if texte is None:
+        return ""
+    decompose = unicodedata.normalize("NFD", str(texte).lower())
+    return "".join(lettre for lettre in decompose if not unicodedata.combining(lettre))
 
 
 def get_db():
@@ -9,6 +17,7 @@ def get_db():
         g.db = sqlite3.connect(current_app.config["DATABASE"])
         g.db.row_factory = sqlite3.Row
         g.db.execute("PRAGMA foreign_keys = ON")
+        g.db.create_function("simplifier", 1, simplifier, deterministic=True)
     return g.db
 
 
@@ -30,6 +39,11 @@ def init_db():
     connexion.executescript(schema)
     ajouter_colonne_si_absente(connexion, "utilisatrice", "description", "TEXT")
     ajouter_colonne_si_absente(connexion, "utilisatrice", "photo", "TEXT")
+    ajouter_colonne_si_absente(connexion, "utilisatrice", "telephone", "TEXT")
+    ajouter_colonne_si_absente(connexion, "utilisatrice", "officielle", "INTEGER NOT NULL DEFAULT 0")
+    ajouter_colonne_si_absente(connexion, "post", "photo", "TEXT")
+    ajouter_colonne_si_absente(connexion, "post", "type", "TEXT NOT NULL DEFAULT 'classique'")
+    ajouter_colonne_si_absente(connexion, "post", "anonyme", "INTEGER NOT NULL DEFAULT 0")
     connexion.commit()
 
 

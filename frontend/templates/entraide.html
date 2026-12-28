@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+
+{% block titre %}Entraide · AURÉA{% endblock %}
+
+{% block styles %}
+<link rel="stylesheet" href="{{ url_for('static', filename='styles/navigation.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='styles/accueil.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='styles/entraide.css') }}">
+{% endblock %}
+
+{% block contenu %}
+{% set page_active = "entraide" %}
+{% include "_navigation.html" %}
+
+<header class="titre-page">
+  <h1>Entraide</h1>
+</header>
+
+{% if mes_demandes %}
+<section class="mes-demandes">
+  <h2>On t'a répondu</h2>
+  {% for demande in mes_demandes %}
+  <a class="reponse-recue" href="{{ demande.adresse }}">
+    <i class="ti ti-message-heart"></i>
+    <span>{{ demande.entraide.titre }}</span>
+    <b>{{ demande.entraide.aides }}</b>
+  </a>
+  {% endfor %}
+</section>
+{% endif %}
+
+<section class="quotidien">
+  <h2>Entraide du quotidien</h2>
+  <p>Un besoin tout de suite ? Tourne la roue et demande, c'est anonyme.</p>
+  <div class="roue" id="roue" data-campus="{{ mon_campus }}" style="--n: {{ besoins|length }}">
+    <div class="roue-disque"></div>
+    {% for code, besoin in besoins.items() %}
+    <button class="besoin" type="button" style="--i: {{ loop.index0 }}" data-besoin="{{ code }}"
+            data-libelle="{{ besoin.libelle }}" data-icone="{{ besoin.icone }}" data-info="{{ besoin.info }}">
+      <i class="ti ti-{{ besoin.icone }}"></i>
+      <span>{{ besoin.libelle }}</span>
+    </button>
+    {% endfor %}
+    <div class="roue-centre"><b>J'ai besoin de…</b></div>
+  </div>
+  <datalist id="liste-campus">
+    {% for ecole in campus %}<option value="{{ ecole }}"></option>{% endfor %}
+  </datalist>
+  <a class="demande-specifique" href="{{ url_for('accueil.page_publier', type='entraide') }}">
+    <i class="ti ti-pencil-plus"></i>
+    <span><b>Demande plus spécifique</b><small>Un appareil à raclette, un déménagement, un conseil…</small></span>
+    <i class="ti ti-chevron-right"></i>
+  </a>
+</section>
+
+<section class="zone-urgences" id="zone-urgences" hidden>
+  <h2>En ce moment</h2>
+  <div id="urgences"></div>
+</section>
+
+<h2 class="titre-fil">Demandes et coups de main</h2>
+<main class="fil" id="fil" data-api="{{ url_for('accueil.api_posts', type='entraide') }}" data-vide="Aucune demande pour l'instant."></main>
+<div class="etat-fil" id="etat-fil" role="status"></div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/menu.js') }}"></script>
+<script src="{{ url_for('static', filename='js/commentaires.js') }}"></script>
+<script src="{{ url_for('static', filename='js/publication.js') }}"></script>
+<script src="{{ url_for('static', filename='js/fil.js') }}"></script>
+<script src="{{ url_for('static', filename='js/entraide.js') }}"></script>
+{% endblock %}

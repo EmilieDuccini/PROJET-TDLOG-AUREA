@@ -3,8 +3,10 @@ from db import get_db
 SELECTION = (
     "SELECT commentaire.id, commentaire.auteur_id, commentaire.contenu, "
     "commentaire.date_creation, utilisatrice.nom AS auteur_nom, "
-    "utilisatrice.photo AS auteur_photo "
+    "utilisatrice.photo AS auteur_photo, "
+    "(post.anonyme = 1 AND post.auteur_id = commentaire.auteur_id) AS autrice_anonyme "
     "FROM commentaire JOIN utilisatrice ON utilisatrice.id = commentaire.auteur_id "
+    "JOIN post ON post.id = commentaire.post_id "
 )
 
 

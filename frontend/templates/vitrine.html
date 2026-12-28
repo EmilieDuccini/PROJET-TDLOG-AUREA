@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+
+{% block titre %}Vitrine · AURÉA{% endblock %}
+
+{% block styles %}
+<link rel="stylesheet" href="{{ url_for('static', filename='styles/navigation.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='styles/garde_robe.css') }}">
+{% endblock %}
+
+{% block contenu %}
+{% set page_active = "garde-robe" %}
+{% include "_navigation.html" %}
+
+<main class="garde-robe">
+  <header class="garde-robe-tete">
+    <a class="bouton-discret" href="{{ url_for('garde_robe.page_armoire') }}"><i class="ti ti-arrow-left"></i>L'armoire</a>
+    <h1>Vitrine</h1>
+  </header>
+  <form class="recherche-vetement" id="filtres">
+    <div class="barre-recherche">
+      <i class="ti ti-search"></i>
+      <input type="search" name="q" maxlength="100" placeholder="Veste de ski, robe noire…" aria-label="Chercher un vêtement">
+    </div>
+    <select class="champ-texte" name="categorie" aria-label="Type de vêtement">
+      <option value="">Tous les types</option>
+      {% for code, libelle in categories.items() %}<option value="{{ code }}">{{ libelle }}</option>{% endfor %}
+    </select>
+    <details class="plus-filtres" id="plus-filtres">
+      <summary><i class="ti ti-adjustments-horizontal"></i>Taille, lieu, prêt ou don</summary>
+      <div class="grille-filtres">
+    <select class="champ-texte" name="taille" aria-label="Taille">
+      <option value="">Toutes tailles</option>
+      {% for taille in tailles %}<option>{{ taille }}</option>{% endfor %}
+    </select>
+    <select class="champ-texte" name="mode" aria-label="Prêt ou don">
+      <option value="">Prêt ou don</option>
+      <option value="pret">Prêt</option>
+      <option value="don">Don</option>
+    </select>
+    <input class="champ-texte" type="text" name="lieu" maxlength="80" placeholder="Ville, campus…" aria-label="Lieu">
+      </div>
+    </details>
+  </form>
+  <div class="grille-vetements" id="vitrine"></div>
+  <p class="etat-vitrine" id="etat-vitrine" role="status"></p>
+</main>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/menu.js') }}"></script>
+<script src="{{ url_for('static', filename='js/vitrine.js') }}"></script>
+{% endblock %}

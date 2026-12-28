@@ -1,12 +1,41 @@
 from pathlib import Path
 
-from flask import Flask
+import click
+from flask import Flask, session
 
 import config
 import db
-from routes import accueil, auth, commentaires, contact, profil
+from modeles import demande, entraide as aides, utilisatrice
+from routes import (
+    accueil, auth, commentaires, contact, entraide, evenements, garde_robe, moderation,
+    profil, recherche,
+)
 
 RACINE = Path(__file__).resolve().parent.parent
+
+
+def compter_notifications():
+    identifiant = session.get("utilisatrice_id")
+    if identifiant is None:
+        return {"nouvelles_garde_robe": 0, "nouvelles_entraide": 0}
+    return {
+        "nouvelles_garde_robe": demande.compter_nouvelles(identifiant),
+        "nouvelles_entraide": aides.compter_nouvelles(identifiant),
+    }
+
+
+def proteger_reponse(reponse):
+    reponse.headers["X-Content-Type-Options"] = "nosniff"
+    return reponse
+
+
+@click.command("officialiser")
+@click.argument("email")
+def officialiser(email):
+    if utilisatrice.officialiser(email.strip().lower()):
+        click.echo(f"{email} est maintenant un compte officiel.")
+    else:
+        click.echo(f"Aucun compte avec l'adresse {email}.")
 
 
 def create_app():
@@ -21,8 +50,16 @@ def create_app():
     app.register_blueprint(auth.bp)
     app.register_blueprint(accueil.bp)
     app.register_blueprint(commentaires.bp)
+    app.register_blueprint(moderation.bp)
     app.register_blueprint(profil.bp)
     app.register_blueprint(contact.bp)
+    app.register_blueprint(evenements.bp)
+    app.register_blueprint(entraide.bp)
+    app.register_blueprint(garde_robe.bp)
+    app.register_blueprint(recherche.bp)
+    app.context_processor(compter_notifications)
+    app.after_request(proteger_reponse)
+    app.cli.add_command(officialiser)
     return app
 
 

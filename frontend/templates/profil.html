@@ -10,11 +10,18 @@
 
 {% block contenu %}
 {% set page_active = "profil" if est_moi else "" %}
+{% set sans_entete = True %}
 {% include "_navigation.html" %}
 
 <main class="profil">
   {% if not est_moi %}
   <a class="profil-fermer" id="fermer-profil" href="{{ url_for('accueil.page_accueil') }}" aria-label="Fermer le profil" title="Fermer">&times;</a>
+  {% endif %}
+  {% if not est_moi %}
+  <button class="profil-options" id="profil-options" type="button" aria-label="Plus d'options"
+          data-identifiant="{{ identifiant }}" data-nom="{{ nom }}" data-sourdine="{{ 'oui' if en_sourdine else 'non' }}">
+    <i class="ti ti-dots"></i>
+  </button>
   {% endif %}
   <section class="profil-tete">
     <div class="avatar-grand">
@@ -50,6 +57,10 @@
       <label for="promo">Ta promo (année)</label>
       <input id="promo" name="promo" type="number" min="{{ promo_min }}" max="{{ promo_max }}"
              value="{{ promo or '' }}" placeholder="2027">
+      <label for="telephone">Ton téléphone (facultatif)</label>
+      <input id="telephone" name="telephone" type="tel" maxlength="20" autocomplete="tel"
+             value="{{ telephone or '' }}" placeholder="06 12 34 56 78">
+      <small>Il n'apparaît pas sur ton profil. Seules les personnes qui répondent à tes demandes de la roue le voient.</small>
       <label for="description">Ta description ({{ longueur_max }} caractères maximum)</label>
       <textarea id="description" name="description" rows="4" maxlength="{{ longueur_max }}"
                 placeholder="Tes études, tes passions, ce que tu cherches ici…">{{ description or "" }}</textarea>
@@ -67,21 +78,20 @@
             aria-selected="false" aria-controls="panneau-garde-robe" data-cible="panneau-garde-robe">
       <i class="ti ti-hanger"></i><span>Garde-robe</span>
     </button>
-    <button class="onglet" type="button" role="tab" id="onglet-associations"
-            aria-selected="false" aria-controls="panneau-associations" data-cible="panneau-associations">
-      <i class="ti ti-users-group"></i><span>Associations</span>
-    </button>
   </nav>
 
   <section class="panneau" id="panneau-publications" role="tabpanel" aria-labelledby="onglet-publications">
     {% if publications %}
     <div class="grille">
       {% for publication in publications %}
-      {% if publication.avec_photo %}
+      {% if publication.photo %}
+      <button class="tuile tuile-photo" type="button" data-publication="{{ publication.id }}"
+              aria-label="{{ publication.contenu or 'Publication' }}"><img src="{{ publication.photo }}" alt="" loading="lazy" decoding="async"></button>
+      {% elif publication.avec_photo %}
       <button class="tuile tuile-photo" type="button" data-publication="{{ publication.id }}"
               aria-label="{{ publication.contenu }}" style="background: {{ publication.couleur }}"><i class="ti ti-photo"></i></button>
       {% else %}
-      <button class="tuile tuile-texte" type="button" data-publication="{{ publication.id }}"><span>{{ publication.contenu }}</span></button>
+      <button class="tuile tuile-texte" type="button" data-publication="{{ publication.id }}"><span>{% if publication.anonyme %}<i class="ti ti-eye-off"></i> {% elif publication.type == "evenement" %}<i class="ti ti-calendar-event"></i> {% elif publication.type == "entraide" %}<i class="ti ti-heart-handshake"></i> {% endif %}{{ publication.contenu }}</span></button>
       {% endif %}
       {% endfor %}
     </div>
@@ -94,19 +104,15 @@
   </section>
 
   <section class="panneau" id="panneau-garde-robe" role="tabpanel" aria-labelledby="onglet-garde-robe" hidden>
+    {% if vetements %}
+    <div class="grille-vetements" id="grille-vetements" data-vetements='{{ vetements|tojson }}'></div>
+    {% else %}
     <div class="etat-vide">
       <i class="ti ti-hanger"></i>
-      <p>{{ "Ta" if est_moi else "Sa" }} garde-robe apparaîtra ici.</p>
-      <small>Cette fonctionnalité arrive bientôt.</small>
+      <p>Aucun vêtement pour l'instant.</p>
+      {% if est_moi %}<p><a href="{{ url_for('garde_robe.page_ajouter') }}">Ajouter un vêtement</a></p>{% endif %}
     </div>
-  </section>
-
-  <section class="panneau" id="panneau-associations" role="tabpanel" aria-labelledby="onglet-associations" hidden>
-    <div class="etat-vide">
-      <i class="ti ti-users-group"></i>
-      <p>{{ "Tes" if est_moi else "Ses" }} associations et clubs apparaîtront ici.</p>
-      <small>Cette fonctionnalité arrive bientôt.</small>
-    </div>
+    {% endif %}
   </section>
 </main>
 

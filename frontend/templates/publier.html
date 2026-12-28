@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+
+{% block titre %}Publier · AURÉA{% endblock %}
+
+{% block styles %}
+<link rel="stylesheet" href="{{ url_for('static', filename='styles/publier.css') }}">
+{% endblock %}
+
+{% block contenu %}
+{% set retours = {"classique": url_for("accueil.page_accueil"), "evenement": url_for("evenements.page_evenements"), "entraide": url_for("entraide.page_entraide")} %}
+<main class="publier-page">
+  <header class="publier-entete">
+    <a class="publier-fermer" href="{{ retours[type_post] }}" aria-label="Annuler"><i class="ti ti-x"></i></a>
+    <h1>{{ {"classique": "Nouvelle publication", "evenement": "Nouvel événement", "entraide": "Demander de l'aide"}[type_post] }}</h1>
+    <button class="publier-envoyer" id="envoyer" type="button" disabled>Publier</button>
+  </header>
+
+  <form class="publier-formulaire" id="formulaire-publication" novalidate
+        data-type="{{ type_post }}" data-adresse="{{ adresse }}" data-retour="{{ retours[type_post] }}">
+    <input type="hidden" name="type" value="{{ type_post }}">
+    {% if type_post != "classique" %}
+    <label class="publier-label" for="titre">{{ "Titre" if type_post == "evenement" else "De quoi as-tu besoin ?" }}</label>
+    <input class="champ-texte" id="titre" name="titre" type="text" maxlength="{{ longueur_titre }}" required
+           placeholder="{{ 'Soirée jeux chez moi' if type_post == 'evenement' else 'Un appareil à raclette' }}">
+    <label class="publier-label" for="lieu">Lieu{{ " (facultatif)" if type_post == "entraide" }}</label>
+    <input class="champ-texte" id="lieu" name="lieu" type="text" maxlength="{{ longueur_titre }}" {{ "required" if type_post == "evenement" }}
+           placeholder="Champs-sur-Marne">
+    {% if type_post == "evenement" %}
+    <label class="publier-label" for="date">Date et heure</label>
+    <input class="champ-texte" id="date" name="date" type="datetime-local" min="{{ aujourd_hui }}T00:00" required>
+    {% if officielle %}
+    <label class="interrupteur">
+      <input type="checkbox" name="officiel" value="1" checked>
+      <span><b>Soirée officielle</b><small>Publiée au nom de {{ nom }}, avec le bouton « J'y vais » et le compteur.</small></span>
+    </label>
+    {% endif %}
+    <label class="interrupteur">
+      <input type="checkbox" name="avec_bouton" value="1" checked>
+      <span><b>Bouton « Je suis intéressée »</b><small>Pour voir combien de personnes viendraient.</small></span>
+    </label>
+    {% else %}
+    <label class="publier-label" for="date">Pour quand ? (facultatif)</label>
+    <input class="champ-texte" id="date" name="date" type="date" min="{{ aujourd_hui }}">
+    {% endif %}
+    {% endif %}
+
+    <label class="publier-photo{{ ' petite' if type_post != 'classique' }}" id="zone-photo" for="photo">
+      <input id="photo" type="file" accept="image/*" hidden>
+      <span class="publier-photo-vide" id="photo-vide"><i class="ti ti-photo-plus"></i><span>Ajouter une photo{{ " (facultatif)" if type_post != "classique" }}</span></span>
+      <img id="apercu" alt="Aperçu de ta photo" hidden>
+      <button class="publier-retirer" id="retirer-photo" type="button" aria-label="Retirer la photo" hidden><i class="ti ti-x"></i></button>
+    </label>
+
+    <label class="publier-label" for="contenu">{{ "Texte" if type_post == "classique" else "Détails (facultatif)" }}</label>
+    <div class="publier-texte">
+      <textarea id="contenu" name="contenu" rows="5" maxlength="{{ longueur_max }}"
+                placeholder="Écris ici. Tape @ pour mentionner quelqu'une."></textarea>
+      <div class="suggestions" id="suggestions" hidden></div>
+    </div>
+    <p class="publier-compteur"><span id="compteur">0</span> / {{ longueur_max }}</p>
+
+    {% if type_post != "evenement" %}
+    <label class="interrupteur">
+      <input type="checkbox" id="anonyme" name="anonyme" value="1">
+      <span><b>Publier anonymement</b><small>Ni ton nom ni ta photo de profil n'apparaissent.</small></span>
+    </label>
+    <p class="note-anonyme" id="note-anonyme" hidden>Relis ton texte et ta photo : un détail peut suffire à te reconnaître. Les mentions sont désactivées.</p>
+    {% endif %}
+    <p class="publier-etat" id="etat" role="status"></p>
+  </form>
+</main>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/publier.js') }}"></script>
+{% endblock %}

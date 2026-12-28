@@ -1,16 +1,5 @@
-// Commentaires d'une publication. Utilise creer, depuis, lienProfil et lienAvatar de publication.js.
+// Commentaires d'une publication. Utilise creer, depuis, lienProfil et lienAvatar de commun.js.
 const LONGUEUR_COMMENTAIRE = 300;
-
-async function appeler(adresse, options) {
-  const reponse = await fetch(adresse, options);
-  if (reponse.status === 401) {
-    window.location.href = "/connexion";
-  }
-  if (!reponse.ok) {
-    throw new Error(`Erreur ${reponse.status}`);
-  }
-  return reponse.json();
-}
 
 function zoneCommentaires(donnees) {
   const adresse = `/api/posts/${donnees.id}/commentaires`;
@@ -62,7 +51,9 @@ function zoneCommentaires(donnees) {
     if (commentaire.a_moi) {
       const corbeille = creer("button", "supprimer", "Supprimer");
       corbeille.type = "button";
-      corbeille.addEventListener("click", () => retirer(commentaire, element, corbeille));
+      corbeille.addEventListener("click", () => {
+        confirmer("Supprimer ce commentaire ?", "Supprimer", () => retirer(commentaire, element, corbeille));
+      });
       element.appendChild(corbeille);
     }
     return element;
@@ -85,9 +76,6 @@ function zoneCommentaires(donnees) {
   }
 
   async function retirer(commentaire, element, corbeille) {
-    if (!window.confirm("Supprimer ce commentaire ?")) {
-      return;
-    }
     corbeille.disabled = true;
     try {
       await appeler(`/api/commentaires/${commentaire.id}`, { method: "DELETE" });

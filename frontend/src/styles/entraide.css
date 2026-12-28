@@ -1,0 +1,223 @@
+.quotidien,
+.zone-urgences,
+.mes-demandes,
+.titre-fil {
+  padding: 8px 14px;
+}
+
+.quotidien h2,
+.zone-urgences h2,
+.mes-demandes h2,
+.titre-fil {
+  font-family: var(--font-heading);
+  font-size: var(--font-size-lg);
+}
+
+.quotidien {
+  text-align: center;
+}
+
+.quotidien > p {
+  font-size: var(--font-size-sm);
+  color: var(--color-border);
+}
+
+.zone-urgences[hidden] {
+  display: none;
+}
+
+.titre-fil {
+  padding-top: 24px;
+}
+
+.roue {
+  --cote: min(350px, calc(100vw - 24px));
+  --rayon: calc(var(--cote) * 0.365);
+  --rotation: 0deg;
+  position: relative;
+  width: var(--cote);
+  height: var(--cote);
+  margin: 16px auto;
+  border-radius: var(--radius-full);
+  touch-action: none;
+  user-select: none;
+  cursor: grab;
+}
+
+.roue.en-main {
+  cursor: grabbing;
+}
+
+.roue-disque {
+  position: absolute;
+  inset: 0;
+  border: 3px solid var(--color-accent);
+  border-radius: inherit;
+  background:
+    repeating-conic-gradient(
+      from calc(-180deg / var(--n)),
+      var(--color-secondary) 0 calc(360deg / var(--n)),
+      var(--color-tertiary) calc(360deg / var(--n)) calc(720deg / var(--n))
+    );
+  rotate: var(--rotation);
+  transition: rotate var(--duree-lente) var(--ressort);
+}
+
+.besoin {
+  --angle: calc(360deg / var(--n) * var(--i) + var(--rotation));
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  width: 80px;
+  height: 80px;
+  margin: -40px 0 0 -40px;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: none;
+  font-size: 11.5px;
+  font-weight: var(--font-weight-semibold);
+  line-height: 1.15;
+  transform: rotate(var(--angle)) translateY(calc(var(--rayon) * -1)) rotate(calc(var(--angle) * -1));
+  transition: transform var(--duree-lente) var(--ressort), scale var(--duree-rapide) var(--doux);
+}
+
+.en-main .besoin,
+.en-main .roue-disque {
+  transition: none;
+}
+
+.besoin i {
+  font-size: 26px;
+  color: var(--color-accent-light);
+}
+
+.besoin:hover {
+  background: var(--verre-fond);
+}
+
+.roue-centre {
+  position: absolute;
+  inset: 33%;
+  display: grid;
+  place-items: center;
+  border: 3px solid var(--color-accent);
+  border-radius: var(--radius-full);
+  background: var(--color-primary);
+  font-family: var(--font-heading);
+  line-height: 1.2;
+  text-align: center;
+  pointer-events: none;
+}
+
+.urgence {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 12px;
+  margin-top: 10px;
+  padding: 12px;
+  border-radius: var(--radius-lg);
+  background: var(--color-primary-light);
+}
+
+.urgence-icone {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--radius-full);
+  background: var(--color-secondary);
+  font-size: 22px;
+  color: var(--color-accent-light);
+}
+
+.urgence-texte {
+  flex: 1 1 170px;
+  min-width: 0;
+  font-size: var(--font-size-sm);
+  overflow-wrap: anywhere;
+}
+
+.reponse-recue {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 8px;
+  padding: 12px;
+  border-radius: var(--radius-lg);
+  background: var(--color-secondary);
+  text-decoration: none;
+}
+
+.reponse-recue i {
+  font-size: 22px;
+  color: var(--color-accent-light);
+}
+
+.reponse-recue b {
+  margin-left: auto;
+}
+
+@media (min-width: 900px) {
+  .quotidien,
+  .zone-urgences,
+  .mes-demandes,
+  .titre-fil {
+    max-width: 620px;
+    margin: 0 auto;
+    padding-left: 0;
+    padding-right: 0;
+  }
+
+  .roue {
+    --cote: 420px;
+    margin: 24px auto;
+  }
+
+  .besoin {
+    width: 96px;
+    height: 96px;
+    margin: -48px 0 0 -48px;
+    font-size: 13px;
+  }
+}
+
+.demande-specifique {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 8px 0 12px;
+  padding: 14px 16px;
+  border-radius: var(--radius-lg);
+  background: var(--color-secondary);
+  text-align: left;
+  text-decoration: none;
+  transition: background-color var(--duree-rapide) var(--doux), scale var(--duree-rapide) var(--doux);
+}
+
+.demande-specifique:hover {
+  background: var(--color-secondary-light);
+}
+
+.demande-specifique:active {
+  scale: 0.97;
+}
+
+.demande-specifique i {
+  font-size: 22px;
+  color: var(--color-accent-light);
+}
+
+.demande-specifique span {
+  flex: 1;
+}
+
+.demande-specifique small {
+  display: block;
+}

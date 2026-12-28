@@ -37,7 +37,7 @@ async function ouvrirPublication(identifiant) {
     contenuFenetre.replaceChildren(carte(donnees, () => window.location.reload()));
     fenetre.showModal();
   } catch (erreur) {
-    window.alert("Impossible d'ouvrir cette publication. Réessaie.");
+    afficherMessage("Impossible d'ouvrir cette publication. Réessaie.");
   }
 }
 
@@ -122,4 +122,33 @@ if (zonePhoto) {
       }
     });
   }
+}
+
+const boutonOptions = document.getElementById("profil-options");
+
+if (boutonOptions) {
+  boutonOptions.addEventListener("click", () => {
+    const { identifiant, nom } = boutonOptions.dataset;
+    ouvrirFeuille((corps, fermer) => {
+      const active = boutonOptions.dataset.sourdine === "oui";
+      const libelle = active ? `Retirer la sourdine de ${nom}` : `Mettre ${nom} en sourdine`;
+      corps.appendChild(optionFeuille(active ? "volume" : "volume-off", libelle, async () => {
+        try {
+          await appeler(`/api/utilisatrices/${identifiant}/sourdine`, { method: active ? "DELETE" : "PUT" });
+          boutonOptions.dataset.sourdine = active ? "non" : "oui";
+          fermer();
+          afficherMessage(active ? `Les publications de ${nom} réapparaîtront.` : `Tu ne verras plus les publications de ${nom}.`);
+        } catch (erreur) {
+          afficherMessage("L'action a échoué. Réessaie.");
+        }
+      }));
+      corps.appendChild(optionFeuille("x", "Annuler", fermer));
+    });
+  });
+}
+
+const grilleVetements = document.getElementById("grille-vetements");
+
+if (grilleVetements) {
+  grilleVetements.append(...JSON.parse(grilleVetements.dataset.vetements).map(carteVetement));
 }

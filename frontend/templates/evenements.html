@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+
+{% block titre %}Événements · AURÉA{% endblock %}
+
+{% block styles %}
+<link rel="stylesheet" href="{{ url_for('static', filename='styles/navigation.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='styles/accueil.css') }}">
+{% endblock %}
+
+{% block contenu %}
+{% set page_active = "evenements" %}
+{% include "_navigation.html" %}
+
+<header class="titre-page">
+  <h1>Événements</h1>
+  <p>Les sorties entre nous et les soirées des écoles, de la plus proche à la plus lointaine.</p>
+  <div class="puces">
+    <button class="puce active" type="button" aria-pressed="true" data-fil="{{ url_for('evenements.api_evenements') }}">Tout</button>
+    <button class="puce" type="button" aria-pressed="false" data-fil="{{ url_for('evenements.api_evenements', genre='soirees') }}">Soirées officielles</button>
+    <button class="puce" type="button" aria-pressed="false" data-fil="{{ url_for('evenements.api_evenements', genre='amies') }}">Entre nous</button>
+  </div>
+</header>
+<main class="fil" id="fil" data-api="{{ url_for('evenements.api_evenements') }}" data-vide="Aucun événement à venir."></main>
+<div class="etat-fil" id="etat-fil" role="status"></div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/menu.js') }}"></script>
+<script src="{{ url_for('static', filename='js/commentaires.js') }}"></script>
+<script src="{{ url_for('static', filename='js/publication.js') }}"></script>
+<script src="{{ url_for('static', filename='js/fil.js') }}"></script>
+{% endblock %}

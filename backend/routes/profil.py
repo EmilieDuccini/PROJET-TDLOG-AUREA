@@ -6,8 +6,9 @@ from flask import (
     send_from_directory, session, url_for,
 )
 
-from modeles import post, utilisatrice
-from routes.outils import adresse_photo, couleur_sure, initiales
+from modeles import moderation, post, utilisatrice, vetement
+from routes.garde_robe import vers_json as vetement_json
+from routes.outils import adresse_photo, couleur_sure, initiales, telephone_valide
 
 bp = Blueprint("profil", __name__)
 
@@ -21,10 +22,13 @@ def afficher_profil(compte, est_moi):
         {
             "id": ligne["id"],
             "avec_photo": bool(ligne["avec_photo"]),
+            "photo": adresse_photo(ligne["photo"]),
             "couleur": couleur_sure(ligne["couleur_photo"]),
-            "contenu": ligne["contenu"],
+            "contenu": ligne["titre"] or ligne["contenu"],
+            "type": ligne["type"],
+            "anonyme": bool(ligne["anonyme"]),
         }
-        for ligne in post.lister_par_auteur(compte["id"])
+        for ligne in post.lister_par_auteur(compte["id"], avec_anonymes=est_moi)
     ]
     ecole = compte["ecole"]
     if compte["promo"]:
@@ -32,6 +36,11 @@ def afficher_profil(compte, est_moi):
     return render_template(
         "profil.html",
         est_moi=est_moi,
+        identifiant=compte["id"],
+        en_sourdine=(
+            not est_moi
+            and moderation.est_en_sourdine(session["utilisatrice_id"], compte["id"])
+        ),
         nom=compte["nom"],
         email=compte["email"],
         ecole=ecole,
@@ -43,7 +52,14 @@ def afficher_profil(compte, est_moi):
         longueur_max=LONGUEUR_DESCRIPTION,
         initiales=initiales(compte["nom"]),
         publications=publications,
-        nb_publications=post.compter_par_auteur(compte["id"]),
+        nb_publications=len(publications),
+        telephone=compte["telephone"] if est_moi else None,
+        vetements=[
+            vetement_json(ligne)
+            for ligne in vetement.lister(
+                session["utilisatrice_id"], proprietaire_id=compte["id"], limite=100
+            )
+        ],
     )
 
 
@@ -90,7 +106,12 @@ def modifier_profil():
         promo = int(promo)
     else:
         promo = compte["promo"]  # valeur invalide : on garde l'ancienne
-    utilisatrice.modifier(compte["id"], description[:LONGUEUR_DESCRIPTION] or None, promo)
+    telephone = request.form.get("telephone", "").strip()
+    if telephone:
+        telephone = telephone_valide(telephone) or compte["telephone"]
+    utilisatrice.modifier(
+        compte["id"], description[:LONGUEUR_DESCRIPTION] or None, promo, telephone or None
+    )
     return redirect(url_for("profil.page_profil"))
 
 

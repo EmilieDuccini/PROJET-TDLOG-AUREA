@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+
+{% block titre %}Publication · AURÉA{% endblock %}
+
+{% block styles %}
+<link rel="stylesheet" href="{{ url_for('static', filename='styles/navigation.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='styles/accueil.css') }}">
+{% endblock %}
+
+{% block contenu %}
+{% set page_active = "" %}
+{% include "_navigation.html" %}
+
+<main class="fil" id="publication" data-identifiant="{{ identifiant }}"></main>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/menu.js') }}"></script>
+<script src="{{ url_for('static', filename='js/commentaires.js') }}"></script>
+<script src="{{ url_for('static', filename='js/publication.js') }}"></script>
+<script src="{{ url_for('static', filename='js/page_publication.js') }}"></script>
+{% endblock %}

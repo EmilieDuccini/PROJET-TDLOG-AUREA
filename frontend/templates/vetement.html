@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+
+{% block titre %}{{ vetement.titre }} · AURÉA{% endblock %}
+
+{% block styles %}
+<link rel="stylesheet" href="{{ url_for('static', filename='styles/navigation.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='styles/accueil.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='styles/garde_robe.css') }}">
+{% endblock %}
+
+{% block contenu %}
+{% set page_active = "garde-robe" %}
+{% include "_navigation.html" %}
+
+<main class="garde-robe fiche">
+  <a class="bouton-discret" href="{{ url_for('garde_robe.page_vitrine') }}"><i class="ti ti-arrow-left"></i>Vitrine</a>
+  <div class="fiche-image">
+    {% if vetement.photo %}
+    <img src="{{ vetement.photo }}" alt="{{ vetement.titre }}">
+    {% else %}
+    <svg viewBox="0 0 120 {{ 92 if vetement.categorie in ('chapeau', 'sac', 'accessoire', 'chaussures', 'sport') else 200 }}" aria-hidden="true"><use href="{{ url_for('static', filename='assets/vetements.svg') }}#{{ vetement.categorie }}"></use></svg>
+    {% endif %}
+  </div>
+  <div class="fiche-infos">
+    <span class="etiquette {{ vetement.mode }}">{{ "Don" if vetement.mode == "don" else "Prêt" }}</span>
+    <h1>{{ vetement.titre }}</h1>
+    <ul class="fiche-details">
+      <li><i class="ti ti-hanger"></i>{{ vetement.libelle }}</li>
+      <li><i class="ti ti-ruler-2"></i>Taille {{ vetement.taille }}</li>
+      <li><i class="ti ti-map-pin"></i>{{ vetement.lieu }}</li>
+    </ul>
+    {% if vetement.description %}<p class="fiche-description">{{ vetement.description }}</p>{% endif %}
+    <a class="fiche-proprietaire" href="{{ url_for('profil.page_profil_autre', identifiant=proprietaire_id) }}">
+      <span class="avatar">{% if photo_proprietaire %}<img src="{{ photo_proprietaire }}" alt="">{% else %}{{ initiales }}{% endif %}</span>
+      <span><b>{{ vetement.proprietaire }}</b><br><span class="meta">{{ vetement.ecole }}</span></span>
+    </a>
+
+    {% if vetement.a_moi %}
+    {% if not vetement.disponible %}
+    <p class="fiche-statut">Ce vêtement est réservé.</p>
+    <button class="bouton-principal" type="button" data-action="{{ url_for('garde_robe.remettre_en_vitrine', identifiant=vetement.id) }}"
+            data-question="On te l'a rendu, ou l'échange n'a pas eu lieu ?" data-confirmation="Remettre en vitrine">Remettre en vitrine</button>
+    {% endif %}
+    <button class="bouton-discret danger" type="button" data-action="{{ url_for('garde_robe.supprimer_vetement', identifiant=vetement.id) }}"
+            data-methode="DELETE" data-question="Retirer ce vêtement et ses demandes pour de bon ?" data-confirmation="Retirer" data-apres="{{ url_for('garde_robe.page_armoire') }}">Retirer de ma garde-robe</button>
+    {% elif demande %}
+    <p class="fiche-statut">
+      {% if demande.statut == "acceptee" %}C'est pour toi ! Écris à <b>{{ demande.proprietaire_email }}</b> pour le récupérer.
+      {% else %}Demande envoyée. La réponse arrive sous trois jours.{% endif %}
+    </p>
+    <button class="bouton-discret" type="button" data-action="{{ url_for('garde_robe.agir_sur_demande', identifiant=demande.id, action='annuler') }}"
+            data-question="Annuler ta demande ?" data-confirmation="Oui, annuler">Annuler ma demande</button>
+    {% elif not vetement.disponible %}
+    <p class="fiche-statut">Déjà réservé, dommage !</p>
+    {% elif vetement.mode == "don" %}
+    <button class="bouton-principal shotgun" type="button" data-action="{{ url_for('garde_robe.demander', identifiant=vetement.id) }}"
+            data-question="Ce vêtement sera bloqué pour toi. Tu le veux vraiment ?" data-confirmation="Shotgun !"><i class="ti ti-bolt"></i>Shotgun</button>
+    {% else %}
+    <button class="bouton-principal" id="emprunter" type="button" data-adresse="{{ url_for('garde_robe.demander', identifiant=vetement.id) }}"
+            data-aujourdhui="{{ aujourd_hui }}" data-longueur="{{ longueur_message }}">J'emprunte</button>
+    {% endif %}
+  </div>
+</main>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/menu.js') }}"></script>
+<script src="{{ url_for('static', filename='js/vetement.js') }}"></script>
+{% endblock %}

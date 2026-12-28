@@ -33,11 +33,11 @@ def completer_description(email, description):
     connexion.commit()
 
 
-def modifier(identifiant, description, promo):
+def modifier(identifiant, description, promo, telephone):
     connexion = get_db()
     connexion.execute(
-        "UPDATE utilisatrice SET description = ?, promo = ? WHERE id = ?",
-        (description, promo, identifiant),
+        "UPDATE utilisatrice SET description = ?, promo = ?, telephone = ? WHERE id = ?",
+        (description, promo, telephone, identifiant),
     )
     connexion.commit()
 
@@ -48,3 +48,12 @@ def modifier_photo(identifiant, photo):
         "UPDATE utilisatrice SET photo = ? WHERE id = ?", (photo, identifiant)
     )
     connexion.commit()
+
+
+def officialiser(email):
+    connexion = get_db()
+    curseur = connexion.execute(
+        "UPDATE utilisatrice SET officielle = 1 WHERE email = ?", (email,)
+    )
+    connexion.commit()
+    return curseur.rowcount > 0

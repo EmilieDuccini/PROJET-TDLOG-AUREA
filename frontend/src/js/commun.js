@@ -1,0 +1,220 @@
+function creer(balise, classe, texte) {
+  const element = document.createElement(balise);
+  if (classe) {
+    element.className = classe;
+  }
+  if (texte !== undefined) {
+    element.textContent = texte;
+  }
+  return element;
+}
+
+function icone(nom) {
+  const element = document.createElement("i");
+  element.className = `ti ti-${nom}`;
+  return element;
+}
+
+function bouton(classe, etiquette, nomIcone) {
+  const element = creer("button", classe);
+  element.type = "button";
+  element.setAttribute("aria-label", etiquette);
+  element.appendChild(icone(nomIcone));
+  return element;
+}
+
+function depuis(dateSql) {
+  const date = new Date(dateSql.replace(" ", "T") + "Z");
+  const minutes = Math.max(1, Math.round((Date.now() - date.getTime()) / 60000));
+  if (minutes < 60) {
+    return `il y a ${minutes} min`;
+  }
+  const heures = Math.round(minutes / 60);
+  if (heures < 24) {
+    return `il y a ${heures} h`;
+  }
+  return `il y a ${Math.round(heures / 24)} j`;
+}
+
+function afficherMessage(texte) {
+  document.querySelectorAll(".toast").forEach((ancien) => ancien.remove());
+  const message = creer("div", "toast", texte);
+  message.setAttribute("role", "status");
+  document.body.appendChild(message);
+  window.setTimeout(() => message.remove(), 3200);
+}
+
+function ouvrirFeuille(construire) {
+  const dialogue = creer("dialog", "feuille");
+  const corps = creer("div", "feuille-corps");
+  corps.tabIndex = -1;
+  corps.setAttribute("autofocus", "");
+  dialogue.append(creer("div", "feuille-poignee"), corps);
+  document.body.appendChild(dialogue);
+  const fermer = () => {
+    dialogue.classList.add("ferme");
+    window.setTimeout(() => {
+      dialogue.close();
+      dialogue.remove();
+    }, 220);
+  };
+  dialogue.addEventListener("click", (evenement) => {
+    if (evenement.target === dialogue) {
+      fermer();
+    }
+  });
+  dialogue.addEventListener("cancel", (evenement) => {
+    evenement.preventDefault();
+    fermer();
+  });
+  construire(corps, fermer);
+  dialogue.showModal();
+}
+
+function optionFeuille(nomIcone, texte, action, danger) {
+  const option = creer("button", danger ? "option-feuille danger" : "option-feuille");
+  option.type = "button";
+  option.append(icone(nomIcone), creer("span", "", texte));
+  option.addEventListener("click", action);
+  return option;
+}
+
+function lienProfil(donnees, classe, texte) {
+  const lien = creer(donnees.profil ? "a" : "span", classe, texte);
+  if (donnees.profil) {
+    lien.href = donnees.profil;
+  }
+  return lien;
+}
+
+function lienAvatar(donnees) {
+  const lien = lienProfil(donnees, "avatar", donnees.photo_profil ? "" : donnees.initiales);
+  if (donnees.photo_profil) {
+    const image = creer("img");
+    image.src = donnees.photo_profil;
+    image.alt = "";
+    lien.appendChild(image);
+  }
+  lien.setAttribute("aria-hidden", "true");
+  lien.tabIndex = -1;
+  return lien;
+}
+
+async function appeler(adresse, options) {
+  const reponse = await fetch(adresse, options);
+  if (reponse.status === 401) {
+    window.location.href = "/connexion";
+  }
+  if (!reponse.ok) {
+    const details = await reponse.json().catch(() => ({}));
+    const erreur = new Error(details.erreur || "Une erreur est survenue. Réessaie.");
+    erreur.statut = reponse.status;
+    throw erreur;
+  }
+  return reponse.json();
+}
+
+function envoyerJson(adresse, donnees, methode = "POST") {
+  return appeler(adresse, {
+    method: methode,
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(donnees),
+  });
+}
+
+function champFeuille(corps, libelle, balise, proprietes) {
+  const etiquette = creer("label", "champ-feuille");
+  const champ = creer(balise, "champ-texte");
+  Object.assign(champ, proprietes);
+  etiquette.append(creer("span", "", libelle), champ);
+  corps.appendChild(etiquette);
+  return champ;
+}
+
+function validerFeuille(corps, libelle, action) {
+  const etat = creer("p", "etat-erreur");
+  etat.setAttribute("role", "status");
+  const valider = creer("button", "bouton-principal", libelle);
+  valider.type = "button";
+  valider.addEventListener("click", async () => {
+    valider.disabled = true;
+    etat.textContent = "";
+    try {
+      await action();
+    } catch (erreur) {
+      etat.textContent = erreur.message;
+      valider.disabled = false;
+    }
+  });
+  corps.append(etat, valider);
+}
+
+function confirmer(question, libelle, action) {
+  ouvrirFeuille((corps, fermer) => {
+    corps.append(
+      creer("p", "feuille-titre", question),
+      optionFeuille("check", libelle, () => {
+        fermer();
+        action();
+      }, true),
+      optionFeuille("x", "Annuler", fermer)
+    );
+  });
+}
+
+async function reduirePhoto(fichier, coteMax = 1080) {
+  const adresse = URL.createObjectURL(fichier);
+  try {
+    const image = new Image();
+    image.src = adresse;
+    await image.decode();
+    const echelle = Math.min(1, coteMax / Math.max(image.naturalWidth, image.naturalHeight));
+    const toile = creer("canvas");
+    toile.width = Math.round(image.naturalWidth * echelle);
+    toile.height = Math.round(image.naturalHeight * echelle);
+    const dessin = toile.getContext("2d");
+    dessin.fillStyle = "#fff";
+    dessin.fillRect(0, 0, toile.width, toile.height);
+    dessin.drawImage(image, 0, 0, toile.width, toile.height);
+    return await new Promise((resolve, reject) => {
+      toile.toBlob((blob) => (blob ? resolve(blob) : reject(new Error("conversion"))), "image/jpeg", 0.86);
+    });
+  } finally {
+    URL.revokeObjectURL(adresse);
+  }
+}
+
+function dessinVetement(categorie) {
+  const petits = ["chapeau", "sac", "accessoire", "chaussures", "sport"];
+  const espace = "http://www.w3.org/2000/svg";
+  const dessin = document.createElementNS(espace, "svg");
+  dessin.setAttribute("aria-hidden", "true");
+  dessin.setAttribute("viewBox", petits.includes(categorie) ? "0 0 120 92" : "0 0 120 200");
+  const forme = document.createElementNS(espace, "use");
+  forme.setAttribute("href", `/static/assets/vetements.svg#${categorie}`);
+  dessin.appendChild(forme);
+  return dessin;
+}
+
+function carteVetement(donnees) {
+  const lien = creer("a", donnees.disponible ? "carte-vetement" : "carte-vetement pris");
+  lien.href = donnees.adresse;
+  const cadre = creer("div", "carte-vetement-image");
+  if (donnees.photo) {
+    const image = creer("img");
+    image.src = donnees.photo;
+    image.alt = "";
+    image.loading = "lazy";
+    cadre.appendChild(image);
+  } else {
+    cadre.appendChild(dessinVetement(donnees.categorie));
+  }
+  const etiquette = donnees.disponible ? (donnees.mode === "don" ? "Don" : "Prêt") : "Réservé";
+  cadre.appendChild(creer("span", `etiquette ${donnees.disponible ? donnees.mode : "pris"}`, etiquette));
+  lien.append(
+    cadre,
+    creer("b", "carte-vetement-titre", donnees.titre),
+    creer("span", "meta", `${donnees.taille} · ${donnees.lieu}`)
+  );
+  return lien;
+}

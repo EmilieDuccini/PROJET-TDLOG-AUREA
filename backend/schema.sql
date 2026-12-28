@@ -7,6 +7,8 @@ CREATE TABLE IF NOT EXISTS utilisatrice (
     promo INTEGER,
     description TEXT,
     photo TEXT,
+    telephone TEXT,
+    officielle INTEGER NOT NULL DEFAULT 0 CHECK (officielle IN (0, 1)),
     email TEXT NOT NULL UNIQUE,
     mot_de_passe_hache TEXT NOT NULL,
     date_creation TEXT NOT NULL DEFAULT (datetime('now'))
@@ -18,6 +20,9 @@ CREATE TABLE IF NOT EXISTS post (
     contenu TEXT NOT NULL,
     avec_photo INTEGER NOT NULL DEFAULT 0 CHECK (avec_photo IN (0, 1)),
     couleur_photo TEXT,
+    photo TEXT,
+    type TEXT NOT NULL DEFAULT 'classique' CHECK (type IN ('classique', 'evenement', 'entraide')),
+    anonyme INTEGER NOT NULL DEFAULT 0 CHECK (anonyme IN (0, 1)),
     nb_likes INTEGER NOT NULL DEFAULT 0,
     nb_commentaires INTEGER NOT NULL DEFAULT 0,
     date_creation TEXT NOT NULL DEFAULT (datetime('now')),
@@ -47,3 +52,115 @@ CREATE TABLE IF NOT EXISTS commentaire (
 );
 
 CREATE INDEX IF NOT EXISTS index_commentaire_post ON commentaire (post_id);
+
+CREATE TABLE IF NOT EXISTS sauvegarde (
+    post_id INTEGER NOT NULL,
+    utilisatrice_id INTEGER NOT NULL,
+    date_creation TEXT NOT NULL DEFAULT (datetime('now')),
+    PRIMARY KEY (post_id, utilisatrice_id),
+    FOREIGN KEY (post_id) REFERENCES post (id) ON DELETE CASCADE,
+    FOREIGN KEY (utilisatrice_id) REFERENCES utilisatrice (id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS signalement (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    post_id INTEGER NOT NULL,
+    signaleuse_id INTEGER NOT NULL,
+    motif TEXT NOT NULL,
+    date_creation TEXT NOT NULL DEFAULT (datetime('now')),
+    UNIQUE (post_id, signaleuse_id),
+    FOREIGN KEY (post_id) REFERENCES post (id) ON DELETE CASCADE,
+    FOREIGN KEY (signaleuse_id) REFERENCES utilisatrice (id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS sourdine (
+    utilisatrice_id INTEGER NOT NULL,
+    masquee_id INTEGER NOT NULL,
+    date_creation TEXT NOT NULL DEFAULT (datetime('now')),
+    PRIMARY KEY (utilisatrice_id, masquee_id),
+    CHECK (utilisatrice_id <> masquee_id),
+    FOREIGN KEY (utilisatrice_id) REFERENCES utilisatrice (id) ON DELETE CASCADE,
+    FOREIGN KEY (masquee_id) REFERENCES utilisatrice (id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS mention (
+    post_id INTEGER NOT NULL,
+    utilisatrice_id INTEGER NOT NULL,
+    PRIMARY KEY (post_id, utilisatrice_id),
+    FOREIGN KEY (post_id) REFERENCES post (id) ON DELETE CASCADE,
+    FOREIGN KEY (utilisatrice_id) REFERENCES utilisatrice (id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS evenement (
+    post_id INTEGER PRIMARY KEY,
+    titre TEXT NOT NULL,
+    lieu TEXT NOT NULL,
+    date_evenement TEXT NOT NULL,
+    officiel INTEGER NOT NULL DEFAULT 0 CHECK (officiel IN (0, 1)),
+    organisateur TEXT,
+    avec_bouton INTEGER NOT NULL DEFAULT 1 CHECK (avec_bouton IN (0, 1)),
+    FOREIGN KEY (post_id) REFERENCES post (id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS participation (
+    post_id INTEGER NOT NULL,
+    utilisatrice_id INTEGER NOT NULL,
+    PRIMARY KEY (post_id, utilisatrice_id),
+    FOREIGN KEY (post_id) REFERENCES evenement (post_id) ON DELETE CASCADE,
+    FOREIGN KEY (utilisatrice_id) REFERENCES utilisatrice (id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS entraide (
+    post_id INTEGER PRIMARY KEY,
+    titre TEXT NOT NULL,
+    lieu TEXT,
+    date_besoin TEXT,
+    besoin TEXT,
+    resolue INTEGER NOT NULL DEFAULT 0 CHECK (resolue IN (0, 1)),
+    FOREIGN KEY (post_id) REFERENCES post (id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS aide (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    post_id INTEGER NOT NULL,
+    aidante_id INTEGER NOT NULL,
+    message TEXT NOT NULL,
+    vue INTEGER NOT NULL DEFAULT 0,
+    date_creation TEXT NOT NULL DEFAULT (datetime('now')),
+    UNIQUE (post_id, aidante_id),
+    FOREIGN KEY (post_id) REFERENCES entraide (post_id) ON DELETE CASCADE,
+    FOREIGN KEY (aidante_id) REFERENCES utilisatrice (id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS vetement (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    proprietaire_id INTEGER NOT NULL,
+    titre TEXT NOT NULL,
+    description TEXT,
+    categorie TEXT NOT NULL,
+    taille TEXT NOT NULL,
+    lieu TEXT NOT NULL,
+    mode TEXT NOT NULL CHECK (mode IN ('pret', 'don')),
+    photo TEXT,
+    disponible INTEGER NOT NULL DEFAULT 1 CHECK (disponible IN (0, 1)),
+    date_creation TEXT NOT NULL DEFAULT (datetime('now')),
+    FOREIGN KEY (proprietaire_id) REFERENCES utilisatrice (id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS demande (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    vetement_id INTEGER NOT NULL,
+    demandeuse_id INTEGER NOT NULL,
+    date_souhaitee TEXT,
+    message TEXT,
+    statut TEXT NOT NULL DEFAULT 'en_attente'
+        CHECK (statut IN ('en_attente', 'acceptee', 'refusee', 'annulee', 'terminee')),
+    vue_proprietaire INTEGER NOT NULL DEFAULT 0,
+    vue_demandeuse INTEGER NOT NULL DEFAULT 1,
+    date_creation TEXT NOT NULL DEFAULT (datetime('now')),
+    FOREIGN KEY (vetement_id) REFERENCES vetement (id) ON DELETE CASCADE,
+    FOREIGN KEY (demandeuse_id) REFERENCES utilisatrice (id) ON DELETE CASCADE
+);
+
+CREATE INDEX IF NOT EXISTS index_vetement_categorie ON vetement (categorie);
+CREATE INDEX IF NOT EXISTS index_demande_vetement ON demande (vetement_id);

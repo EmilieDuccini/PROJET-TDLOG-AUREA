@@ -1,0 +1,20 @@
+<div class="creer {{ 'creer-entete' if not sans_entete }}" id="creer">
+  <div class="creer-voile" id="creer-voile"></div>
+  <button class="creer-bouton" id="creer-bouton" type="button" aria-label="Créer" aria-expanded="false" aria-controls="creer-liste">
+    <i class="ti ti-plus"></i>
+  </button>
+  <div class="creer-liste" id="creer-liste">
+    <a class="creer-choix" style="--i: 0" href="{{ url_for('accueil.page_publier') }}">
+      <i class="ti ti-photo"></i><span>Publication</span>
+    </a>
+    <a class="creer-choix" style="--i: 1" href="{{ url_for('accueil.page_publier', type='evenement') }}">
+      <i class="ti ti-calendar-event"></i><span>Événement</span>
+    </a>
+    <a class="creer-choix" style="--i: 2" href="{{ url_for('accueil.page_publier', type='entraide') }}">
+      <i class="ti ti-heart-handshake"></i><span>Entraide</span>
+    </a>
+    <a class="creer-choix" style="--i: 3" href="{{ url_for('garde_robe.page_ajouter') }}">
+      <i class="ti ti-hanger"></i><span>Vêtement</span>
+    </a>
+  </div>
+</div>

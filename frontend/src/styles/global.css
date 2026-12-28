@@ -10,6 +10,18 @@
   --color-placeholder: #9C94A2;
   --color-error-light: #E07A8A;
   --page-width: 430px;
+  --radius-photo: 26px;
+  --duree-rapide: 150ms;
+  --duree: 260ms;
+  --duree-lente: 420ms;
+  --ressort: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --doux: cubic-bezier(0.22, 0.61, 0.36, 1);
+  --verre-fond: rgba(255, 255, 255, 0.07);
+  --verre-fond-fort: rgba(29, 25, 32, 0.72);
+  --verre-bord: rgba(255, 255, 255, 0.16);
+  --verre-reflet: inset 0 1px 0 rgba(255, 255, 255, 0.22);
+  --verre-flou: blur(18px) saturate(1.5);
+  color-scheme: dark;
 }
 
 html {
@@ -31,13 +43,12 @@ body {
   min-height: 100vh;
   margin: 0 auto;
   background: var(--color-primary);
-  border-left: var(--border-width-thin) solid var(--color-primary-light);
-  border-right: var(--border-width-thin) solid var(--color-primary-light);
 }
 
 button,
 input,
-select {
+select,
+textarea {
   font: inherit;
   color: inherit;
 }
@@ -55,6 +66,92 @@ a {
   color: inherit;
 }
 
+button,
+.lien-menu,
+.tuile,
+.creer-choix,
+.option-feuille {
+  transition: scale var(--duree-rapide) var(--doux), background-color var(--duree-rapide) var(--doux);
+}
+
+button:active:not(:disabled),
+.lien-menu:active,
+.tuile:active,
+.creer-choix:active,
+.option-feuille:active {
+  scale: 0.94;
+}
+
+@view-transition {
+  navigation: auto;
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: var(--duree);
+  animation-timing-function: var(--doux);
+}
+
+@keyframes eclat {
+  from {
+    background-position: 200% 0;
+  }
+  to {
+    background-position: -200% 0;
+  }
+}
+
+.squelette-bloc {
+  background: linear-gradient(
+    100deg,
+    var(--color-primary-light) 30%,
+    var(--color-tertiary) 50%,
+    var(--color-primary-light) 70%
+  );
+  background-size: 200% 100%;
+  animation: eclat 1.6s linear infinite;
+}
+
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: 28px;
+  z-index: var(--z-index-tooltip);
+  max-width: min(360px, calc(100vw - 32px));
+  padding: 12px 18px;
+  border: var(--border-width-thin) solid var(--verre-bord);
+  border-radius: var(--radius-full);
+  background: var(--verre-fond-fort);
+  -webkit-backdrop-filter: var(--verre-flou);
+  backdrop-filter: var(--verre-flou);
+  box-shadow: var(--verre-reflet), var(--shadow-lg);
+  font-size: var(--font-size-sm);
+  text-align: center;
+  translate: -50% 0;
+  animation: toast-entree var(--duree) var(--ressort);
+}
+
+@keyframes toast-entree {
+  from {
+    opacity: 0;
+    translate: -50% 16px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+
+  @view-transition {
+    navigation: none;
+  }
+}
+
 .logo {
   font-family: var(--font-heading);
   font-weight: var(--font-weight-bold);
@@ -65,7 +162,5 @@ a {
 @media (min-width: 900px) {
   .page {
     max-width: none;
-    border-left: 0;
-    border-right: 0;
   }
 }

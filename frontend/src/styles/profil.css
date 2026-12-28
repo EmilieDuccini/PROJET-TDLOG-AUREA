@@ -6,7 +6,7 @@
   display: flex;
   align-items: center;
   gap: var(--spacing-5);
-  padding: var(--spacing-6) var(--spacing-5) var(--spacing-4);
+  padding: 68px var(--spacing-5) var(--spacing-4);
 }
 
 .avatar-grand {
@@ -125,7 +125,8 @@
   max-width: 100%;
 }
 
-.profil-edition input[type="number"] {
+.profil-edition input[type="number"],
+.profil-edition input[type="tel"] {
   display: block;
   width: 140px;
   margin-bottom: var(--spacing-3);
@@ -237,14 +238,15 @@
 .grille {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 2px;
-  padding-top: 2px;
+  gap: 6px;
+  padding: 8px 8px 0;
 }
 
 .tuile {
   width: 100%;
   min-width: 0;
   border: 0;
+  border-radius: var(--radius-md);
   aspect-ratio: 1 / 1;
   overflow: hidden;
 }
@@ -256,7 +258,31 @@
 .tuile-photo {
   display: grid;
   place-items: center;
+  background: var(--color-tertiary);
   font-size: 34px;
+}
+
+.tuile-photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.tuile-fantome {
+  display: grid;
+  place-items: center;
+  border: var(--border-width-thin) dashed var(--color-tertiary-light);
+  background: var(--color-primary-light);
+  color: var(--color-tertiary-light);
+  font-size: 34px;
+}
+
+.tuile-fantome:hover {
+  opacity: 1;
+}
+
+.grille-vide {
+  opacity: 0.7;
 }
 
 .tuile-texte {
@@ -332,7 +358,8 @@
   }
 
   .grille {
-    gap: 6px;
+    gap: 10px;
+    padding: 10px 0 0;
   }
 }
 
@@ -386,6 +413,7 @@
 
 .fenetre .publication {
   margin: 0;
+  padding-bottom: 20px;
 }
 
 .fenetre-fermer {
@@ -396,4 +424,39 @@
   background: none;
   font-size: 26px;
   line-height: 1;
+}
+
+.profil-options {
+  position: absolute;
+  top: 16px;
+  right: 64px;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: var(--border-width-thin) solid var(--color-line);
+  border-radius: var(--radius-full);
+  background: var(--verre-fond);
+  box-shadow: var(--verre-reflet);
+  font-size: 20px;
+}
+
+.profil-options:hover {
+  background: var(--color-primary-light);
+}
+
+.profil-options ~ .profil-tete {
+  padding-right: 112px;
+}
+
+.profil-edition input[type="tel"] {
+  width: 220px;
+  margin-bottom: 6px;
+}
+
+.profil-edition small {
+  display: block;
+  margin-bottom: var(--spacing-3);
+  color: var(--color-border);
 }

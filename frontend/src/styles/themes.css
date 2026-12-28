@@ -1,0 +1,107 @@
+:root {
+  --font-body: "Figtree", system-ui, sans-serif;
+  --color-primary: #180A24;
+  --color-primary-light: #281739;
+  --color-tertiary: #311D45;
+  --color-tertiary-light: #452D5E;
+  --color-background: #F5EEF8;
+  --color-border: #B9A9C6;
+  --color-accent-light: #E8C268;
+  --verre-fond-fort: rgba(40, 23, 57, 0.8);
+}
+
+:root:not([data-theme]) .creer-bouton {
+  background: var(--color-accent-light);
+  color: var(--color-primary);
+}
+
+:root:not([data-theme]) .creer-voile {
+  background: rgba(24, 10, 36, 0.6);
+}
+
+:root[data-theme="lilas"] {
+  --color-primary: #E9E0F3;
+  --color-primary-light: #F8F4FC;
+  --color-secondary: #5B2590;
+  --color-secondary-light: #7638AE;
+  --color-tertiary: #DFD1EE;
+  --color-tertiary-light: #CDB9E2;
+  --color-accent: #B98518;
+  --color-accent-light: #855E08;
+  --color-background: #2A1240;
+  --color-line: #A98ACB;
+  --color-link: #6B2FA3;
+  --color-focus: #6B2FA3;
+  --color-border: #5F4B74;
+  --color-placeholder: #75628A;
+  --color-error-light: #AE2743;
+  --color-overlay-dark: rgba(42, 18, 64, 0.5);
+  --verre-fond: rgba(91, 37, 144, 0.08);
+  --verre-fond-fort: rgba(248, 244, 252, 0.86);
+  --verre-bord: rgba(91, 37, 144, 0.24);
+  --verre-reflet: inset 0 1px 0 rgba(255, 255, 255, 0.35);
+  color-scheme: light;
+}
+
+[data-theme="lilas"] :is(
+  .avatar,
+  .avatar-grand,
+  .lien-menu.actif,
+  .bouton-principal:not(.choisi),
+  .puce.active,
+  .barre-valider,
+  .etiquette.pret,
+  .etiquette.statut-en_attente,
+  .creer-bouton,
+  .demande-specifique,
+  .reponse-recue,
+  .urgence-icone,
+  .publier-envoyer:not(:disabled),
+  .choix-mode input:checked + span,
+  .commentaires-formulaire button,
+  .bloc-evenement.officiel,
+  .profil-edition button,
+  .profil-photo input::file-selector-button,
+  .oeil:hover,
+  .bouton,
+  .contact-lien
+) {
+  --color-accent-light: #F2D38C;
+  --color-border: #E6DAF1;
+  color: #FFFFFF;
+}
+
+[data-theme="lilas"] .bloc-evenement.officiel .bouton-principal.choisi {
+  color: #2A1240;
+}
+
+[data-theme="lilas"] .bloc-evenement.officiel {
+  background: linear-gradient(135deg, var(--color-secondary), var(--color-secondary-light));
+}
+
+[data-theme="lilas"] .bloc-evenement.officiel .bouton-principal:not(.choisi) {
+  background: #FFFFFF;
+  color: #5B2590;
+}
+
+[data-theme="lilas"] .bloc-evenement.officiel .jour {
+  --color-accent-light: #855E08;
+  color: #2A1240;
+}
+
+[data-theme="lilas"] .roue-disque {
+  --color-secondary: #C7ABE3;
+  --color-tertiary: #F3EBFA;
+}
+
+[data-theme="lilas"] .creer-voile {
+  background: rgba(233, 224, 243, 0.6);
+}
+
+[data-theme="lilas"] .armoire {
+  --color-accent-light: #E2C377;
+}
+
+[data-theme="lilas"] .point {
+  background: var(--color-accent);
+}

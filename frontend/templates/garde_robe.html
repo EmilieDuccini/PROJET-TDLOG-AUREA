@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+
+{% block titre %}Garde-robe · AURÉA{% endblock %}
+
+{% block styles %}
+<link rel="stylesheet" href="{{ url_for('static', filename='styles/navigation.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='styles/garde_robe.css') }}">
+{% endblock %}
+
+{% block contenu %}
+{% macro piece(code, hauteur, rang) %}
+      <a class="piece piece-{{ code }}" href="{{ url_for('garde_robe.page_vitrine', categorie=code) }}" aria-label="{{ categories[code] }}"
+         data-libelle="{{ categories[code] }}" data-nombre="{{ nombres.get(code, 0) }} pièce{{ 's' if nombres.get(code, 0) > 1 }}" style="--i: {{ rang }}">
+        <svg viewBox="0 0 120 {{ hauteur }}" aria-hidden="true"><use href="{{ url_for('static', filename='assets/vetements.svg') }}#{{ code }}"></use></svg>
+      </a>
+{% endmacro %}
+{% set page_active = "garde-robe" %}
+{% include "_navigation.html" %}
+
+<main class="garde-robe">
+  <header class="garde-robe-tete">
+    <a class="bouton-discret" href="{{ url_for('garde_robe.page_demandes') }}">
+      <i class="ti ti-inbox"></i>Demandes
+      {% if nouvelles_garde_robe %}<span class="pastille">{{ nouvelles_garde_robe }}</span>{% endif %}
+    </a>
+    <h1>Garde-robe</h1>
+  </header>
+
+  <form class="recherche-vetement" action="{{ url_for('garde_robe.page_vitrine') }}" method="get">
+    <div class="barre-recherche">
+      <i class="ti ti-search"></i>
+      <input type="search" name="q" maxlength="100" placeholder="Veste de ski, robe noire…" aria-label="Chercher un vêtement">
+      <button class="barre-valider" type="submit" aria-label="Chercher"><i class="ti ti-arrow-right"></i></button>
+    </div>
+    <details class="plus-filtres">
+      <summary><i class="ti ti-adjustments-horizontal"></i>Filtres</summary>
+      <div class="grille-filtres">
+    <select class="champ-texte" name="categorie" aria-label="Type de vêtement">
+      <option value="">Tous les types</option>
+      {% for code, libelle in categories.items() %}<option value="{{ code }}">{{ libelle }}</option>{% endfor %}
+    </select>
+    <select class="champ-texte" name="taille" aria-label="Taille">
+      <option value="">Toutes tailles</option>
+      {% for taille in tailles %}<option>{{ taille }}</option>{% endfor %}
+    </select>
+    <select class="champ-texte" name="mode" aria-label="Prêt ou don">
+      <option value="">Prêt ou don</option>
+      <option value="pret">Prêt</option>
+      <option value="don">Don</option>
+    </select>
+    <input class="champ-texte" type="text" name="lieu" maxlength="80" placeholder="Ville, campus…" aria-label="Lieu">
+      </div>
+    </details>
+  </form>
+
+  <a class="bouton-principal voir-vitrine" href="{{ url_for('garde_robe.page_vitrine') }}">Voir la vitrine complète</a>
+
+  <div class="armoire" id="armoire">
+    <div class="corniche"></div>
+    <div class="caisson">
+      <div class="interieur">
+    <div class="etagere">
+      {% for code in ['chapeau', 'sac', 'accessoire'] %}
+      {{ piece(code, 92, loop.index0 + 0) }}
+      {% endfor %}
+    </div>
+        <div class="penderie">
+    <div class="tringle">
+      {% for code in ['chemise', 'tshirt', 'pull', 'veste', 'manteau'] %}
+      {{ piece(code, 200, loop.index0 + 0) }}
+      {% endfor %}
+    </div>
+    <div class="tringle">
+      {% for code in ['robe', 'robe_gala', 'jupe', 'pantalon', 'costume'] %}
+      {{ piece(code, 200, loop.index0 + 5) }}
+      {% endfor %}
+    </div>
+        </div>
+    <div class="etagere bas">
+      {% for code in ['chaussures', 'sport'] %}
+      {{ piece(code, 92, loop.index0 + 0) }}
+      {% endfor %}
+    </div>
+      </div>
+      <div class="porte gauche"><span class="poignee"></span></div>
+      <div class="porte droite"><span class="poignee"></span></div>
+    </div>
+    <div class="pieds"></div>
+  </div>
+
+  <a class="legende-armoire" id="legende-armoire" href="{{ url_for('garde_robe.page_vitrine') }}">
+    <b></b><span></span><i class="ti ti-arrow-right"></i>
+  </a>
+</main>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/menu.js') }}"></script>
+<script src="{{ url_for('static', filename='js/garde_robe.js') }}"></script>
+{% endblock %}
