@@ -51,6 +51,7 @@
       </div>
       <div class="amie-actions">
         <a class="bouton-discret" href="{{ url_for('profil.page_profil_autre', identifiant=personne.id) }}">Voir son profil</a>
+        <button class="bouton-discret" type="button" data-retirer-amie="{{ personne.id }}" data-prenom="{{ personne.prenom }}">Retirer</button>
       </div>
       {{ liste_contacts(personne.contacts) }}
     </article>
@@ -65,6 +66,12 @@
 <script src="{{ url_for('static', filename='js/menu.js') }}"></script>
 <script src="{{ url_for('static', filename='js/amitie.js') }}"></script>
 <script>
+document.querySelectorAll("[data-retirer-amie]").forEach((bouton) => {
+  bouton.addEventListener("click", () => {
+    retirerAmie(bouton.dataset.retirerAmie, bouton.dataset.prenom, () => window.location.reload());
+  });
+});
+
 document.querySelectorAll("[data-accepter]").forEach((bouton) => {
   bouton.addEventListener("click", async () => {
     bouton.disabled = true;

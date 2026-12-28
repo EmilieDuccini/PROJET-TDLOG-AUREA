@@ -69,7 +69,7 @@ class TestProfil(unittest.TestCase):
         for attendu in ("tuile-texte", "tuile-photo", "tuile-evenement", "tuile-entraide",
                         "<b>3</b> févr.", "Champs", "Résolue"):
             self.assertIn(attendu, page)
-        self.assertEqual(page.count("tuile-anonyme"), 1)
+        self.assertEqual(page.count("Publiée anonymement</span>"), 1)
         vue_par_ines = self.client(self.ines).get(f"/profil/{self.camille}").text
         self.assertIn("tuile-evenement", vue_par_ines)
         self.assertNotIn("Un secret", vue_par_ines)

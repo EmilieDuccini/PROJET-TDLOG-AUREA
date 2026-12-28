@@ -46,6 +46,20 @@ if (emprunter) {
   });
 }
 
+const boutonVisibilite = document.getElementById("visibilite");
+
+if (boutonVisibilite) {
+  boutonVisibilite.addEventListener("click", () => proposerVisibilite({
+    titre: "Qui peut voir ce vêtement ?",
+    actuel: boutonVisibilite.dataset.actuel,
+    note: boutonVisibilite.dataset.prive === "oui" ? "Ton compte est privé : pour l'instant, seules tes amies le voient, quel que soit ton choix ici." : "",
+    enregistrer: async (visibilite) => {
+      await envoyerJson(boutonVisibilite.dataset.adresse, { visibilite }, "PUT");
+      window.location.reload();
+    },
+  }));
+}
+
 const onglets = document.querySelectorAll(".onglet");
 
 onglets.forEach((onglet) => {

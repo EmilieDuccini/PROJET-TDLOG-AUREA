@@ -4,7 +4,7 @@ from uuid import uuid4
 
 from flask import current_app, jsonify, redirect, request, session, url_for
 
-from modeles import utilisatrice
+from modeles import utilisatrice, visibilite
 
 COULEUR_VALIDE = re.compile(r"^#[0-9A-Fa-f]{6}$")
 COULEUR_PAR_DEFAUT = "#5E2D84"
@@ -54,6 +54,11 @@ def telephone_valide(texte):
 
 def texte_formulaire(nom, longueur):
     return request.form.get(nom, "").replace("\r\n", "\n").strip()[:longueur]
+
+
+def lire_visibilite(donnees, defaut=visibilite.TOUTES):
+    choix = donnees.get("visibilite") if hasattr(donnees, "get") else None
+    return choix if choix in visibilite.CHOIX else defaut
 
 
 def exiger_connexion():

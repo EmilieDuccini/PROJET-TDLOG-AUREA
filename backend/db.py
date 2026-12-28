@@ -29,8 +29,10 @@ def close_db(erreur=None):
 
 def ajouter_colonne_si_absente(connexion, table, colonne, definition):
     colonnes = [ligne["name"] for ligne in connexion.execute(f"PRAGMA table_info({table})")]
-    if colonne not in colonnes:
-        connexion.execute(f"ALTER TABLE {table} ADD COLUMN {colonne} {definition}")
+    if colonne in colonnes:
+        return False
+    connexion.execute(f"ALTER TABLE {table} ADD COLUMN {colonne} {definition}")
+    return True
 
 
 def init_db():
@@ -47,6 +49,14 @@ def init_db():
     ajouter_colonne_si_absente(connexion, "post", "photo", "TEXT")
     ajouter_colonne_si_absente(connexion, "post", "type", "TEXT NOT NULL DEFAULT 'classique'")
     ajouter_colonne_si_absente(connexion, "post", "anonyme", "INTEGER NOT NULL DEFAULT 0")
+    ajouter_colonne_si_absente(connexion, "utilisatrice", "prive", "INTEGER NOT NULL DEFAULT 0")
+    for table in ("post", "vetement"):
+        ajouter_colonne_si_absente(connexion, table, "visibilite", "TEXT NOT NULL DEFAULT 'toutes'")
+    if ajouter_colonne_si_absente(connexion, "contact", "visibilite", "TEXT NOT NULL DEFAULT 'toutes'"):
+        # Les numéros donnés avant ce réglage passent du côté le plus prudent.
+        connexion.execute(
+            "UPDATE contact SET visibilite = 'amies' WHERE type IN ('telephone', 'whatsapp')"
+        )
     charger_catalogue(connexion)
     connexion.commit()
 

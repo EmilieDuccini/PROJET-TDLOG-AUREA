@@ -110,6 +110,11 @@ if (anonyme && suggestions) {
   anonyme.addEventListener("change", () => {
     masquerSuggestions();
     document.getElementById("note-anonyme").hidden = !anonyme.checked;
+    const choixVisibilite = document.getElementById("choix-visibilite");
+    if (choixVisibilite) {
+      choixVisibilite.hidden = anonyme.checked;
+      choixVisibilite.disabled = anonyme.checked;
+    }
   });
 }
 

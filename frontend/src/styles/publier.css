@@ -275,6 +275,27 @@
   border: 0;
 }
 
+.choix-mode[hidden],
+.note-visibilite[hidden] {
+  display: none;
+}
+
+.note-visibilite {
+  display: flex;
+  gap: 10px;
+  margin-top: var(--spacing-5);
+  padding: 12px 14px;
+  border-radius: var(--radius-lg);
+  background: var(--color-tertiary);
+  font-size: var(--font-size-sm);
+}
+
+.note-visibilite i {
+  flex: none;
+  font-size: 20px;
+  color: var(--color-accent-light);
+}
+
 .choix-mode input {
   position: absolute;
   opacity: 0;

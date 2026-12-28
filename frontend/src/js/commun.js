@@ -160,6 +160,36 @@ function envoyerJson(adresse, donnees, methode = "POST") {
   });
 }
 
+// Feuille « tout le monde ou mes amies », commune aux contacts, aux publications, aux vêtements et au compte.
+function proposerVisibilite({ titre, actuel, details = {}, note, enregistrer }) {
+  ouvrirFeuille((corps, fermer) => {
+    corps.appendChild(creer("p", "feuille-titre", titre));
+    [["toutes", "world", "Tout le monde"], ["amies", "lock", "Seulement mes amies"]].forEach(([choix, nomIcone, libelle]) => {
+      const option = optionFeuille(nomIcone, libelle, async () => {
+        try {
+          if (choix !== actuel) {
+            await enregistrer(choix);
+          }
+          fermer();
+        } catch (erreur) {
+          afficherMessage(erreur.message);
+        }
+      });
+      if (details[choix]) {
+        option.lastChild.appendChild(creer("small", "", details[choix]));
+      }
+      option.setAttribute("aria-pressed", String(choix === actuel));
+      if (choix === actuel) {
+        option.appendChild(icone("check"));
+      }
+      corps.appendChild(option);
+    });
+    if (note) {
+      corps.appendChild(creer("p", "feuille-note", note));
+    }
+  });
+}
+
 function champFeuille(corps, libelle, balise, proprietes) {
   const etiquette = creer("label", "champ-feuille");
   const champ = creer(balise, "champ-texte");
@@ -249,6 +279,12 @@ function carteVetement(donnees) {
   }
   const etiquette = donnees.disponible ? (donnees.mode === "don" ? "Don" : "Prêt") : "Réservé";
   cadre.appendChild(creer("span", `etiquette ${donnees.disponible ? donnees.mode : "pris"}`, etiquette));
+  if (donnees.reservee) {
+    const verrou = creer("span", "carte-verrou");
+    verrou.title = "Réservé aux amies";
+    verrou.appendChild(icone("lock"));
+    cadre.appendChild(verrou);
+  }
   lien.append(
     cadre,
     creer("b", "carte-vetement-titre", donnees.titre),

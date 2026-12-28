@@ -1,14 +1,14 @@
 // Carte d'une publication, commune à l'accueil et aux profils.
 const adresseApi = "/api/posts";
 
-async function supprimer(donnees, article, apresSuppression) {
+async function supprimer(donnees, article, apresChangement) {
   try {
     const reponse = await fetch(`${adresseApi}/${donnees.id}/supprimer`, { method: "POST" });
     if (!reponse.ok) {
       throw new Error(`Erreur ${reponse.status}`);
     }
     article.remove();
-    apresSuppression();
+    apresChangement();
   } catch (erreur) {
     afficherMessage("La publication n'a pas pu être supprimée. Réessaie.");
   }
@@ -116,12 +116,34 @@ async function mettreEnSourdine(donnees, fermer) {
   }
 }
 
-function ouvrirOptions(donnees, article, apresSuppression) {
+function choisirVisibilite(donnees, apresChangement) {
+  proposerVisibilite({
+    titre: "Qui peut voir cette publication ?",
+    actuel: donnees.visibilite,
+    note: donnees.compte_prive ? "Ton compte est privé : pour l'instant, seules tes amies la voient, quel que soit ton choix ici." : "",
+    enregistrer: async (visibilite) => {
+      Object.assign(donnees, await envoyerJson(`${adresseApi}/${donnees.id}/visibilite`, { visibilite }, "PUT"));
+      afficherMessage(donnees.reservee ? "Seules tes amies la voient." : "Tout le monde la voit.");
+      apresChangement();
+    },
+  });
+}
+
+function ouvrirOptions(donnees, article, apresChangement, actualiser) {
   ouvrirFeuille((corps, fermer) => {
     if (donnees.a_moi) {
+      if (donnees.type === "classique" && !donnees.anonyme) {
+        corps.appendChild(optionFeuille(donnees.reservee ? "lock" : "world", "Choisir qui peut la voir", () => {
+          fermer();
+          choisirVisibilite(donnees, () => {
+            actualiser();
+            apresChangement();
+          });
+        }));
+      }
       corps.appendChild(optionFeuille("trash", "Supprimer la publication", () => {
         fermer();
-        confirmer("Supprimer cette publication pour de bon ?", "Supprimer", () => supprimer(donnees, article, apresSuppression));
+        confirmer("Supprimer cette publication pour de bon ?", "Supprimer", () => supprimer(donnees, article, apresChangement));
       }, true));
     } else {
       corps.appendChild(optionFeuille("flag", "Signaler la publication", () => etapeSignalement(corps, fermer, donnees)));
@@ -389,18 +411,29 @@ function blocEntraide(donnees) {
   return bloc;
 }
 
-function carte(donnees, apresSuppression) {
+function carte(donnees, apresChangement) {
   const article = creer("article", "publication");
   article.dataset.auteur = String(donnees.auteur_id);
 
   const entete = creer("header", "publication-entete");
   const infos = creer("div");
   infos.appendChild(lienProfil(donnees, "auteur", donnees.auteur));
-  infos.appendChild(creer("div", "meta", [donnees.ecole, depuis(donnees.date)].filter(Boolean).join(" · ")));
+  const meta = creer("div", "meta");
+  const actualiserMeta = () => {
+    meta.textContent = [donnees.ecole, depuis(donnees.date)].filter(Boolean).join(" · ");
+    if (donnees.reservee) {
+      const reservee = creer("span", "meta-amies", "Amies");
+      reservee.title = "Réservée aux amies";
+      reservee.prepend(icone("lock"));
+      meta.append(" · ", reservee);
+    }
+  };
+  actualiserMeta();
+  infos.appendChild(meta);
   entete.appendChild(lienAvatar(donnees));
   entete.appendChild(infos);
   const options = bouton("plus", "Plus d'options", "dots");
-  options.addEventListener("click", () => ouvrirOptions(donnees, article, apresSuppression));
+  options.addEventListener("click", () => ouvrirOptions(donnees, article, apresChangement, actualiserMeta));
   entete.appendChild(options);
   article.appendChild(entete);
 

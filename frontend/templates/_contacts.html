@@ -1,10 +1,22 @@
-{# Liste des moyens de contact, avec un bouton pour copier (le clic est géré dans commun.js). #}
+{# Liste des moyens de contact, avec un bouton pour copier (le clic est géré dans commun.js).
+   Un contact réservé aux amies arrive ici sans sa valeur : on montre seulement un cadenas. #}
 {% macro liste_contacts(contacts, modifiable=False) %}
 <ul class="contacts-liste">
   {% for contact in contacts %}
+  {% if contact.valeur is none %}
+  <li class="contact verrouille">
+    <i class="ti ti-{{ contact.icone }}"></i>
+    <span class="contact-texte"><small>{{ contact.libelle }}</small><span>Réservé à ses amies</span></span>
+    <i class="ti ti-lock" aria-hidden="true"></i>
+  </li>
+  {% else %}
   <li class="contact">
     <i class="ti ti-{{ contact.icone }}"></i>
     <span class="contact-texte"><small>{{ contact.libelle }}</small><b>{{ contact.valeur }}</b></span>
+    {% if modifiable and contact.id %}
+    <button class="contact-visibilite" type="button" data-contact-visibilite="{{ contact.id }}" data-actuel="{{ 'amies' if contact.reserve else 'toutes' }}"
+            aria-label="Qui peut voir : {{ contact.libelle }}"><i class="ti ti-{{ 'lock' if contact.reserve else 'world' }}"></i><span>{{ "Amies" if contact.reserve else "Toutes" }}</span></button>
+    {% endif %}
     <button class="contact-copier" type="button" data-copier="{{ contact.valeur }}"
             aria-label="Copier : {{ contact.libelle }}"><i class="ti ti-copy"></i><span>Copier</span></button>
     {% if modifiable and contact.id %}
@@ -12,6 +24,7 @@
             aria-label="Retirer : {{ contact.libelle }}"><i class="ti ti-trash"></i></button>
     {% endif %}
   </li>
+  {% endif %}
   {% endfor %}
 </ul>
 {% endmacro %}

@@ -41,6 +41,75 @@ document.querySelectorAll("[data-supprimer-contact]").forEach((boutonRetirer) =>
   });
 });
 
+document.querySelectorAll("[data-contact-visibilite]").forEach((boutonVisibilite) => {
+  boutonVisibilite.addEventListener("click", () => proposerVisibilite({
+    titre: "Qui peut voir ce contact ?",
+    actuel: boutonVisibilite.dataset.actuel,
+    enregistrer: async (visibilite) => {
+      await envoyerJson(`/api/contacts/${boutonVisibilite.dataset.contactVisibilite}`, { visibilite }, "PUT");
+      window.location.reload();
+    },
+  }));
+});
+
+// Compte public ou privé
+const confidentialite = document.getElementById("confidentialite");
+
+if (confidentialite) {
+  confidentialite.addEventListener("click", () => proposerVisibilite({
+    titre: "Qui voit tes publications et ta garde-robe ?",
+    actuel: confidentialite.dataset.prive === "oui" ? "amies" : "toutes",
+    details: {
+      toutes: "Compte public. Tu peux quand même réserver une publication ou un vêtement à tes amies.",
+      amies: "Compte privé. Tout est réservé à tes amies, même ce que tu as déjà publié.",
+    },
+    note: "Toujours visibles par toutes, pour qu'on puisse te rencontrer\u00a0: ton nom, tes photos, ton école, ta description, tes intérêts, tes événements et tes demandes d'entraide.",
+    enregistrer: async (visibilite) => {
+      await envoyerJson("/api/profil/confidentialite", { prive: visibilite === "amies" }, "PUT");
+      window.location.reload();
+    },
+  }));
+}
+
+// Bouton d'amitié sur le profil d'une autre
+const lienAmitie = document.getElementById("lien-amitie");
+
+if (lienAmitie) {
+  const { identifiant, prenom, etat } = lienAmitie.dataset;
+  const boutonAmitie = lienAmitie.querySelector("button");
+  const recharger = () => window.location.reload();
+
+  const demander = async () => {
+    boutonAmitie.disabled = true;
+    try {
+      const reponse = await envoyerChoix(identifiant, "amie");
+      if (reponse.amies) {
+        await feterAmitie(reponse);
+      } else {
+        const cadre = boutonAmitie.getBoundingClientRect();
+        etincelles(document.body, cadre.left + cadre.width / 2, cadre.top);
+        await new Promise((suite) => window.setTimeout(suite, 900));
+      }
+      recharger();
+    } catch (erreur) {
+      boutonAmitie.disabled = false;
+      afficherMessage(erreur.message);
+    }
+  };
+
+  const annulerDemande = () => confirmer("Annuler ta demande ?", "Oui, annuler", async () => {
+    try {
+      await appeler(`/api/rencontres/${identifiant}`, { method: "DELETE" });
+      recharger();
+    } catch (erreur) {
+      afficherMessage(erreur.message);
+    }
+  });
+
+  const actions = { amies: () => retirerAmie(identifiant, prenom, recharger), envoyee: annulerDemande };
+  boutonAmitie.addEventListener("click", actions[etat] || demander);
+}
+
 const boutonContact = document.getElementById("ajouter-contact");
 
 if (boutonContact) {
@@ -48,20 +117,23 @@ if (boutonContact) {
   boutonContact.addEventListener("click", () => ouvrirFeuille((corps) => {
     corps.append(
       creer("p", "feuille-titre", "Ajouter un moyen de contact"),
-      creer("p", "feuille-note", "Toutes les personnes inscrites pourront le voir et le copier.")
+      creer("p", "feuille-note", "Choisis qui peut le voir et le copier. Tu pourras changer d'avis.")
     );
     const choix = champFeuille(corps, "Où te joindre ?", "select", {});
     choix.append(...types.map((type) => new Option(type.libelle, type.code)));
     const valeur = champFeuille(corps, "Ton numéro, ton pseudo ou ton adresse", "input", {
       type: "text", maxLength: Number(boutonContact.dataset.longueur), autocomplete: "off", autocapitalize: "none",
     });
+    const visibilite = champFeuille(corps, "Qui peut le voir ?", "select", {});
+    visibilite.append(new Option("Tout le monde", "toutes"), new Option("Seulement mes amies", "amies"));
     const montrerExemple = () => {
       valeur.placeholder = types[choix.selectedIndex].exemple;
+      visibilite.value = types[choix.selectedIndex].visibilite;
     };
     choix.addEventListener("change", montrerExemple);
     montrerExemple();
     validerFeuille(corps, "Ajouter", async () => {
-      await envoyerJson("/api/contacts", { type: choix.value, valeur: valeur.value });
+      await envoyerJson("/api/contacts", { type: choix.value, valeur: valeur.value, visibilite: visibilite.value });
       window.location.reload();
     });
   }));

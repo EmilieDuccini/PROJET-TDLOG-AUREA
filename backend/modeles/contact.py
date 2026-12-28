@@ -14,22 +14,39 @@ TYPES = {
     "autre": {"libelle": "Autre", "icone": "link", "exemple": "Ce que tu veux"},
 }
 
+# Un numéro ne se change pas comme un pseudo : par défaut, il est réservé aux amies.
+RESERVES_PAR_DEFAUT = ("telephone", "whatsapp")
+
+
+def visibilite_par_defaut(type_contact):
+    return "amies" if type_contact in RESERVES_PAR_DEFAUT else "toutes"
+
 
 def lister(utilisatrice_id):
     return get_db().execute(
-        "SELECT id, type, valeur FROM contact WHERE utilisatrice_id = ? ORDER BY id",
+        "SELECT id, type, valeur, visibilite FROM contact WHERE utilisatrice_id = ? ORDER BY id",
         (utilisatrice_id,),
     ).fetchall()
 
 
-def ajouter(utilisatrice_id, type_contact, valeur):
+def ajouter(utilisatrice_id, type_contact, valeur, visibilite=None):
     connexion = get_db()
     connexion.execute(
-        "INSERT INTO contact (utilisatrice_id, type, valeur) VALUES (?, ?, ?) "
-        "ON CONFLICT (utilisatrice_id, type, valeur) DO NOTHING",
-        (utilisatrice_id, type_contact, valeur),
+        "INSERT INTO contact (utilisatrice_id, type, valeur, visibilite) VALUES (?, ?, ?, ?) "
+        "ON CONFLICT (utilisatrice_id, type, valeur) DO UPDATE SET visibilite = excluded.visibilite",
+        (utilisatrice_id, type_contact, valeur, visibilite or visibilite_par_defaut(type_contact)),
     )
     connexion.commit()
+
+
+def changer_visibilite(identifiant, utilisatrice_id, visibilite):
+    connexion = get_db()
+    curseur = connexion.execute(
+        "UPDATE contact SET visibilite = ? WHERE id = ? AND utilisatrice_id = ?",
+        (visibilite, identifiant, utilisatrice_id),
+    )
+    connexion.commit()
+    return curseur.rowcount > 0
 
 
 def supprimer(identifiant, utilisatrice_id):

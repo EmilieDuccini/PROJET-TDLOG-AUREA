@@ -2,9 +2,9 @@ from datetime import date, datetime
 
 from flask import Blueprint, jsonify, redirect, render_template, request, session, url_for
 
-from modeles import post, utilisatrice
+from modeles import post, utilisatrice, visibilite
 from routes.outils import (
-    adresse_photo, couleur_sure, effacer_photo, est_jpeg, initiales, ranger_photo,
+    adresse_photo, couleur_sure, effacer_photo, est_jpeg, initiales, lire_visibilite, ranger_photo,
     texte_formulaire,
 )
 
@@ -87,11 +87,16 @@ def details(ligne):
 
 
 def vers_json(ligne):
+    a_moi = ligne["auteur_id"] == session.get("utilisatrice_id")
     return {
         "id": ligne["id"],
         "type": ligne["type"],
         "anonyme": bool(ligne["anonyme"]),
-        "a_moi": ligne["auteur_id"] == session.get("utilisatrice_id"),
+        "reservee": bool(ligne["reservee"]),
+        "a_moi": a_moi,
+        # Les réglages eux-mêmes ne regardent que l'autrice.
+        "visibilite": ligne["visibilite"] if a_moi else None,
+        "compte_prive": a_moi and bool(ligne["auteur_prive"]),
         **identite(ligne),
         "adresse": url_for("accueil.page_publication", identifiant=ligne["id"]),
         "contenu": ligne["contenu"],
@@ -123,7 +128,7 @@ def page_accueil():
 def page_publication(identifiant):
     if not est_connectee():
         return redirect(url_for("auth.page_connexion"))
-    if not post.existe(identifiant):
+    if not post.est_visible(identifiant, session["utilisatrice_id"]):
         return render_template("introuvable.html"), 404
     return render_template("publication.html", identifiant=identifiant)
 
@@ -139,6 +144,7 @@ def page_publier():
         type_post=type_post if type_post in TYPES else "classique",
         officielle=bool(compte["officielle"]),
         nom=compte["nom"],
+        prive=bool(compte["prive"]),
         longueur_max=LONGUEUR_POST,
         longueur_titre=LONGUEUR_TITRE,
         aujourd_hui=date.today().isoformat(),
@@ -219,6 +225,7 @@ def creer_post():
     if erreur:
         return jsonify({"erreur": erreur}), 400
     anonyme = type_post != "evenement" and request.form.get("anonyme") == "1"
+    toujours_publique = type_post != "classique" or anonyme or compte["officielle"]
     nouveau = post.creer(
         compte["id"],
         contenu,
@@ -227,6 +234,7 @@ def creer_post():
         evenement=evenement,
         entraide=entraide,
         mentions=() if anonyme else lire_mentions(contenu),
+        visibilite=visibilite.TOUTES if toujours_publique else lire_visibilite(request.form),
     )
     return jsonify({"id": nouveau}), 201
 
@@ -239,7 +247,10 @@ def api_posts():
     type_post = request.args.get("type")
     if type_post not in TYPES:
         type_post = None
-    lignes = post.lister(session["utilisatrice_id"], avant, TAILLE_PAGE + 1, type_post)
+    lignes = post.lister(
+        session["utilisatrice_id"], avant, TAILLE_PAGE + 1, type_post,
+        amies_seulement=request.args.get("amies") == "1",
+    )
     il_en_reste = len(lignes) > TAILLE_PAGE
     lignes = lignes[:TAILLE_PAGE]
     return jsonify({
@@ -256,6 +267,19 @@ def api_post(identifiant):
     if ligne is None:
         return jsonify({"erreur": "publication introuvable"}), 404
     return jsonify(vers_json(ligne))
+
+
+@bp.put("/api/posts/<int:identifiant>/visibilite")
+def changer_visibilite(identifiant):
+    if not est_connectee():
+        return jsonify({"erreur": "non connectee"}), 401
+    choix = lire_visibilite(request.get_json(silent=True), None)
+    if choix is None:
+        return jsonify({"erreur": "Choix inconnu."}), 400
+    if not post.changer_visibilite(identifiant, session["utilisatrice_id"], choix):
+        return jsonify({"erreur": "Cette publication reste toujours publique."}), 404
+    ligne = post.trouver(session["utilisatrice_id"], identifiant)
+    return jsonify({"visibilite": ligne["visibilite"], "reservee": bool(ligne["reservee"])})
 
 
 @bp.post("/api/posts/<int:identifiant>/supprimer")
@@ -275,7 +299,7 @@ def aimer_post(identifiant):
     lectrice = session.get("utilisatrice_id")
     if lectrice is None or utilisatrice.trouver_par_id(lectrice) is None:
         return jsonify({"erreur": "non connectee"}), 401
-    if not post.existe(identifiant):
+    if not post.est_visible(identifiant, lectrice):
         return jsonify({"erreur": "publication introuvable"}), 404
     aime = request.method == "PUT"
     if aime:
@@ -290,7 +314,7 @@ def enregistrer_post(identifiant):
     lectrice = session.get("utilisatrice_id")
     if lectrice is None or utilisatrice.trouver_par_id(lectrice) is None:
         return jsonify({"erreur": "non connectee"}), 401
-    if not post.existe(identifiant):
+    if not post.est_visible(identifiant, lectrice):
         return jsonify({"erreur": "publication introuvable"}), 404
     enregistre = request.method == "PUT"
     if enregistre:

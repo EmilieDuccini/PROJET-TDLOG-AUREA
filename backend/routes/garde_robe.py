@@ -2,10 +2,10 @@ from datetime import date
 
 from flask import Blueprint, jsonify, render_template, request, session, url_for
 
-from modeles import demande, vetement
+from modeles import demande, utilisatrice, vetement
 from routes.outils import (
-    adresse_photo, effacer_photo, est_jpeg, exiger_connexion, initiales, ranger_photo,
-    texte_formulaire,
+    adresse_photo, effacer_photo, est_jpeg, exiger_connexion, initiales, lire_visibilite,
+    ranger_photo, texte_formulaire,
 )
 
 bp = Blueprint("garde_robe", __name__)
@@ -39,6 +39,7 @@ def vers_json(ligne):
         "mode": ligne["mode"],
         "photo": adresse_photo(ligne["photo"]),
         "disponible": bool(ligne["disponible"]),
+        "reservee": bool(ligne["reserve_aux_amies"]),
         "a_moi": ligne["proprietaire_id"] == session.get("utilisatrice_id"),
         "proprietaire": ligne["proprietaire_nom"],
         "ecole": ligne["proprietaire_ecole"],
@@ -51,7 +52,7 @@ def page_armoire():
     return render_template(
         "garde_robe.html",
         categories=vetement.CATEGORIES,
-        nombres=vetement.compter_par_categorie(),
+        nombres=vetement.compter_par_categorie(session["utilisatrice_id"]),
         tailles=vetement.TAILLES,
     )
 
@@ -85,8 +86,10 @@ def api_vetements():
 
 @bp.get("/garde-robe/ajouter")
 def page_ajouter():
+    compte = utilisatrice.trouver_par_id(session["utilisatrice_id"])
     return render_template(
         "ajouter_vetement.html",
+        prive=bool(compte["prive"]),
         categories=vetement.CATEGORIES,
         tailles=vetement.TAILLES,
         longueur_titre=LONGUEUR_TITRE,
@@ -119,6 +122,7 @@ def creer_vetement():
     identifiant = vetement.creer(
         session["utilisatrice_id"], titre, categorie, taille, lieu, mode,
         texte_formulaire("description", LONGUEUR_DESCRIPTION) or None, ranger_photo(octets),
+        lire_visibilite(request.form),
     )
     return jsonify({
         "id": identifiant,
@@ -128,13 +132,17 @@ def creer_vetement():
 
 @bp.get("/garde-robe/<int:identifiant>")
 def page_vetement(identifiant):
+    moi = session["utilisatrice_id"]
     ligne = vetement.trouver(identifiant)
-    if ligne is None:
+    en_cours = demande.en_cours(identifiant, moi)
+    # Un prêt commencé reste accessible aux deux, même si l'amitié s'arrête entre-temps.
+    if ligne is None or not (en_cours or vetement.est_visible(identifiant, moi)):
         return render_template("introuvable.html"), 404
-    en_cours = demande.en_cours(identifiant, session["utilisatrice_id"])
     return render_template(
         "vetement.html",
         vetement=vers_json(ligne),
+        visibilite=ligne["visibilite"],
+        compte_prive=ligne["proprietaire_id"] == moi and bool(utilisatrice.trouver_par_id(moi)["prive"]),
         proprietaire_id=ligne["proprietaire_id"],
         initiales=initiales(ligne["proprietaire_nom"]),
         photo_proprietaire=adresse_photo(ligne["proprietaire_photo"]),
@@ -142,6 +150,16 @@ def page_vetement(identifiant):
         aujourd_hui=date.today().isoformat(),
         longueur_message=LONGUEUR_MESSAGE,
     )
+
+
+@bp.put("/api/vetements/<int:identifiant>/visibilite")
+def changer_visibilite(identifiant):
+    choix = lire_visibilite(request.get_json(silent=True), None)
+    if choix is None:
+        return jsonify({"erreur": "Choix inconnu."}), 400
+    if not vetement.changer_visibilite(identifiant, session["utilisatrice_id"], choix):
+        return jsonify({"erreur": "Vêtement introuvable."}), 404
+    return jsonify({"visibilite": choix})
 
 
 @bp.delete("/api/vetements/<int:identifiant>")
@@ -166,7 +184,7 @@ def remettre_en_vitrine(identifiant):
 def demander(identifiant):
     moi = session["utilisatrice_id"]
     ligne = vetement.trouver(identifiant)
-    if ligne is None:
+    if ligne is None or not vetement.est_visible(identifiant, moi):
         return jsonify({"erreur": "Vêtement introuvable."}), 404
     if ligne["proprietaire_id"] == moi:
         return jsonify({"erreur": "Ce vêtement est à toi."}), 400

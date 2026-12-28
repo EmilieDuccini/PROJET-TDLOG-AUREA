@@ -372,6 +372,65 @@ a.bouton-discret:active,
   color: var(--color-border);
 }
 
+.contact.verrouille {
+  min-height: 58px;
+  padding-right: 20px;
+  color: var(--color-border);
+}
+
+.contact.verrouille > i {
+  color: inherit;
+}
+
+.contact .contact-visibilite {
+  background: none;
+}
+
+.option-feuille small {
+  display: block;
+  font-size: var(--font-size-sm);
+  color: var(--color-border);
+}
+
+.option-feuille[aria-pressed="true"] .ti-check {
+  margin-left: auto;
+}
+
+.option-feuille[aria-pressed="true"] {
+  background: var(--verre-fond);
+}
+
+.carte-verrou {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--radius-full);
+  background: var(--verre-fond-fort);
+}
+
+/* Sur téléphone, les boutons de ses propres contacts passent sous la valeur. */
+@media (max-width: 480px) {
+  .contact:has(.contact-visibilite) {
+    flex-wrap: wrap;
+  }
+
+  .contact:has(.contact-visibilite) .contact-texte {
+    flex: 1 1 calc(100% - 60px);
+  }
+
+  .contact .contact-visibilite {
+    margin-left: 24px;
+  }
+
+  .contact .contact-retirer {
+    margin-left: auto;
+  }
+}
+
 .visuel-cache {
   position: absolute;
   width: 1px;

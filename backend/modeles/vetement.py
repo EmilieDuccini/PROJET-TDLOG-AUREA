@@ -1,5 +1,6 @@
 from db import get_db, simplifier
 from modeles.recherche import condition, decouper
+from modeles.visibilite import VETEMENT_AUTORISE, VETEMENT_RESERVE
 
 CATEGORIES = {
     "chapeau": "Chapeaux",
@@ -22,7 +23,8 @@ TAILLES = ["XS", "S", "M", "L", "XL", "XXL", "35", "36", "37", "38", "39", "40",
 MODES = {"pret": "Prêt", "don": "Don"}
 
 SELECTION = (
-    "SELECT vetement.*, utilisatrice.nom AS proprietaire_nom, "
+    f"SELECT vetement.*, {VETEMENT_RESERVE} AS reserve_aux_amies, "
+    "utilisatrice.nom AS proprietaire_nom, "
     "utilisatrice.ecole AS proprietaire_ecole, utilisatrice.photo AS proprietaire_photo "
     "FROM vetement JOIN utilisatrice ON utilisatrice.id = vetement.proprietaire_id "
 )
@@ -35,7 +37,7 @@ def lister(lectrice_id, avant_id=None, limite=12, recherche="", categorie=None,
         "taille": taille, "mode": mode, "proprietaire": proprietaire_id,
         "lieu": simplifier(lieu).strip(),
     }
-    filtres = []
+    filtres = [VETEMENT_AUTORISE]
     if proprietaire_id is None:
         filtres.append(
             "vetement.proprietaire_id NOT IN "
@@ -75,12 +77,30 @@ def trouver(identifiant):
     ).fetchone()
 
 
-def creer(proprietaire_id, titre, categorie, taille, lieu, mode, description=None, photo=None):
+def est_visible(identifiant, lectrice_id):
+    return get_db().execute(
+        "SELECT 1 FROM vetement JOIN utilisatrice ON utilisatrice.id = vetement.proprietaire_id "
+        f"WHERE vetement.id = :id AND {VETEMENT_AUTORISE}", {"id": identifiant, "moi": lectrice_id}
+    ).fetchone() is not None
+
+
+def changer_visibilite(identifiant, proprietaire_id, visibilite):
     connexion = get_db()
     curseur = connexion.execute(
-        "INSERT INTO vetement (proprietaire_id, titre, description, categorie, taille, lieu, mode, photo) "
-        "VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
-        (proprietaire_id, titre, description, categorie, taille, lieu, mode, photo),
+        "UPDATE vetement SET visibilite = ? WHERE id = ? AND proprietaire_id = ?",
+        (visibilite, identifiant, proprietaire_id),
+    )
+    connexion.commit()
+    return curseur.rowcount > 0
+
+
+def creer(proprietaire_id, titre, categorie, taille, lieu, mode, description=None, photo=None,
+          visibilite="toutes"):
+    connexion = get_db()
+    curseur = connexion.execute(
+        "INSERT INTO vetement (proprietaire_id, titre, description, categorie, taille, lieu, mode, photo, "
+        "visibilite) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        (proprietaire_id, titre, description, categorie, taille, lieu, mode, photo, visibilite),
     )
     connexion.commit()
     return curseur.lastrowid
@@ -96,8 +116,10 @@ def supprimer(identifiant, proprietaire_id):
     return curseur.rowcount > 0
 
 
-def compter_par_categorie():
+def compter_par_categorie(lectrice_id):
     lignes = get_db().execute(
-        "SELECT categorie, COUNT(*) AS n FROM vetement GROUP BY categorie"
+        "SELECT vetement.categorie, COUNT(*) AS n FROM vetement "
+        "JOIN utilisatrice ON utilisatrice.id = vetement.proprietaire_id "
+        f"WHERE {VETEMENT_AUTORISE} GROUP BY vetement.categorie", {"moi": lectrice_id}
     ).fetchall()
     return {ligne["categorie"]: ligne["n"] for ligne in lignes}

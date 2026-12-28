@@ -432,7 +432,7 @@
   background: #180A24;
 }
 
-.tuile-anonyme {
+.tuile-marque {
   position: absolute;
   top: 6px;
   right: 6px;
@@ -443,6 +443,45 @@
   border-radius: var(--radius-full);
   background: var(--color-primary);
   font-size: 14px;
+}
+
+.lien-amitie {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+}
+
+.profil-confidentialite {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 var(--spacing-5) var(--spacing-5);
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: 15px;
+}
+
+.profil-confidentialite span {
+  margin-left: 6px;
+  color: var(--color-link);
+}
+
+.reserve-amies {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 14px;
+  padding: 16px;
+  border-radius: var(--radius-lg);
+  background: var(--color-primary-light);
+}
+
+.reserve-amies i {
+  flex: none;
+  font-size: 28px;
+  color: var(--color-accent-light);
 }
 
 .etat-vide {
@@ -469,6 +508,10 @@
 }
 
 @media (min-width: 900px) {
+  .profil-confidentialite {
+    margin-left: 0;
+  }
+
   .profil {
     max-width: 880px;
     margin: 0 auto;

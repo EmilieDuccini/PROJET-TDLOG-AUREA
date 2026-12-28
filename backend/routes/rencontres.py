@@ -84,7 +84,11 @@ def page_amies():
     moi = session["utilisatrice_id"]
     demandes = [{**identite(ligne), "nouvelle": not ligne["vue"]} for ligne in amitie.demandes_recues(moi)]
     amies = [
-        {**identite(ligne), "nouvelle": not ligne["vue"], "contacts": contacts_du_profil(ligne)}
+        {
+            **identite(ligne),
+            "nouvelle": not ligne["vue"],
+            "contacts": contacts_du_profil(ligne, est_proche=True),
+        }
         for ligne in amitie.lister_amies(moi)
     ]
     amitie.marquer_vues(moi)
@@ -151,7 +155,7 @@ def choisir(identifiant):
         return jsonify({"amies": False})
     return jsonify({
         "amies": True,
-        "amie": {**identite(compte), "contacts": contacts_du_profil(compte)},
+        "amie": {**identite(compte), "contacts": contacts_du_profil(compte, est_proche=True)},
         "moi": identite(utilisatrice.trouver_par_id(moi)),
     })
 
@@ -160,6 +164,12 @@ def choisir(identifiant):
 def annuler(identifiant):
     amitie.annuler(session["utilisatrice_id"], identifiant)
     return jsonify({"annule": True})
+
+
+@bp.delete("/api/amies/<int:identifiant>")
+def retirer_amie(identifiant):
+    amitie.retirer(session["utilisatrice_id"], identifiant)
+    return jsonify({"retiree": True})
 
 
 @bp.post("/api/rencontres/revoir")

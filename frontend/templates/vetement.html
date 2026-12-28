@@ -28,6 +28,7 @@
       <li><i class="ti ti-hanger"></i>{{ vetement.libelle }}</li>
       <li><i class="ti ti-ruler-2"></i>Taille {{ vetement.taille }}</li>
       <li><i class="ti ti-map-pin"></i>{{ vetement.lieu }}</li>
+      {% if vetement.reservee and not vetement.a_moi %}<li><i class="ti ti-lock"></i>Réservé à ses amies</li>{% endif %}
     </ul>
     {% if vetement.description %}<p class="fiche-description">{{ vetement.description }}</p>{% endif %}
     <a class="fiche-proprietaire" href="{{ url_for('profil.page_profil_autre', identifiant=proprietaire_id) }}">
@@ -41,6 +42,8 @@
     <button class="bouton-principal" type="button" data-action="{{ url_for('garde_robe.remettre_en_vitrine', identifiant=vetement.id) }}"
             data-question="On te l'a rendu, ou l'échange n'a pas eu lieu ?" data-confirmation="Remettre en vitrine">Remettre en vitrine</button>
     {% endif %}
+    <button class="bouton-discret" id="visibilite" type="button" data-actuel="{{ visibilite }}" data-prive="{{ 'oui' if compte_prive else 'non' }}"
+            data-adresse="{{ url_for('garde_robe.changer_visibilite', identifiant=vetement.id) }}"><i class="ti ti-{{ 'lock' if vetement.reservee else 'world' }}"></i>{{ "Visible par tes amies" if vetement.reservee else "Visible par tout le monde" }}</button>
     <button class="bouton-discret danger" type="button" data-action="{{ url_for('garde_robe.supprimer_vetement', identifiant=vetement.id) }}"
             data-methode="DELETE" data-question="Retirer ce vêtement et ses demandes pour de bon ?" data-confirmation="Retirer" data-apres="{{ url_for('garde_robe.page_armoire') }}">Retirer de ma garde-robe</button>
     {% elif demande %}

@@ -41,14 +41,14 @@ def verifier_connexion():
 
 @bp.get("/api/posts/<int:post_id>/commentaires")
 def lister(post_id):
-    if not post.existe(post_id):
+    if not post.est_visible(post_id, session["utilisatrice_id"]):
         return jsonify({"erreur": "publication introuvable"}), 404
     return jsonify({"commentaires": [vers_json(ligne) for ligne in commentaire.lister(post_id)]})
 
 
 @bp.post("/api/posts/<int:post_id>/commentaires")
 def ajouter(post_id):
-    if not post.existe(post_id):
+    if not post.est_visible(post_id, session["utilisatrice_id"]):
         return jsonify({"erreur": "publication introuvable"}), 404
     donnees = request.get_json(silent=True)
     contenu = donnees.get("contenu") if isinstance(donnees, dict) else None

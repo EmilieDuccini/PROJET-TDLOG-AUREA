@@ -7,6 +7,34 @@ let termine = false;
 let version = 0;
 let adresseFil = fil.dataset.api || adresseApi;
 
+const filtreAmies = document.getElementById("filtre-amies");
+
+// Le choix dure le temps de la visite : à la suivante, on retrouve tout le monde.
+if (filtreAmies) {
+  filtreAmies.checked = sessionStorage.getItem("fil-amies") === "oui";
+  if (filtreAmies.checked) {
+    adresseFil = filtreAmies.dataset.api;
+  }
+  filtreAmies.addEventListener("change", () => {
+    sessionStorage.setItem("fil-amies", filtreAmies.checked ? "oui" : "non");
+    changerFil(filtreAmies.checked ? filtreAmies.dataset.api : adresseApi);
+  });
+}
+
+function afficherFinDuFil() {
+  const vide = !fil.children.length;
+  if (filtreAmies && filtreAmies.checked) {
+    const lien = creer("a", "bouton-discret", "Rencontrer de nouvelles amies");
+    lien.href = "/rencontres";
+    etat.replaceChildren(
+      creer("p", "", vide ? "Rien pour l'instant du côté de tes amies." : "Tu as tout vu chez tes amies."),
+      lien
+    );
+    return;
+  }
+  etat.textContent = vide ? (fil.dataset.vide || "Rien à afficher pour l'instant.") : "Tu as tout vu pour le moment.";
+}
+
 async function chargerPlus() {
   if (enChargement || termine) {
     return;
@@ -26,8 +54,10 @@ async function chargerPlus() {
     donnees.posts.forEach((post) => fil.appendChild(carte(post, remplirSiCourt)));
     curseur = donnees.suivant;
     termine = donnees.suivant === null;
-    const vide = termine && !fil.children.length;
-    etat.textContent = vide ? (fil.dataset.vide || "Rien à afficher pour l'instant.") : termine ? "Tu as tout vu pour le moment." : "";
+    etat.textContent = "";
+    if (termine) {
+      afficherFinDuFil();
+    }
     enChargement = false;
     remplirSiCourt();
   } catch (erreur) {

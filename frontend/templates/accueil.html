@@ -11,6 +11,12 @@
 {% set page_active = "accueil" %}
 {% include "_navigation.html" %}
 
+<div class="fil-filtre">
+  <label class="puce filtre-amies">
+    <input type="checkbox" id="filtre-amies" data-api="{{ url_for('accueil.api_posts', amies=1) }}">
+    <i class="ti ti-heart-handshake"></i>Seulement mes amies
+  </label>
+</div>
 <main class="fil" id="fil"></main>
 <div class="etat-fil" id="etat-fil" role="status"></div>
 {% endblock %}

@@ -10,6 +10,7 @@ CREATE TABLE IF NOT EXISTS utilisatrice (
     telephone TEXT,
     officielle INTEGER NOT NULL DEFAULT 0 CHECK (officielle IN (0, 1)),
     photos_proposees INTEGER NOT NULL DEFAULT 0 CHECK (photos_proposees IN (0, 1)),
+    prive INTEGER NOT NULL DEFAULT 0 CHECK (prive IN (0, 1)),
     email TEXT NOT NULL UNIQUE,
     mot_de_passe_hache TEXT NOT NULL,
     date_creation TEXT NOT NULL DEFAULT (datetime('now'))
@@ -24,6 +25,7 @@ CREATE TABLE IF NOT EXISTS post (
     photo TEXT,
     type TEXT NOT NULL DEFAULT 'classique' CHECK (type IN ('classique', 'evenement', 'entraide')),
     anonyme INTEGER NOT NULL DEFAULT 0 CHECK (anonyme IN (0, 1)),
+    visibilite TEXT NOT NULL DEFAULT 'toutes' CHECK (visibilite IN ('toutes', 'amies')),
     nb_likes INTEGER NOT NULL DEFAULT 0,
     nb_commentaires INTEGER NOT NULL DEFAULT 0,
     date_creation TEXT NOT NULL DEFAULT (datetime('now')),
@@ -144,6 +146,7 @@ CREATE TABLE IF NOT EXISTS vetement (
     mode TEXT NOT NULL CHECK (mode IN ('pret', 'don')),
     photo TEXT,
     disponible INTEGER NOT NULL DEFAULT 1 CHECK (disponible IN (0, 1)),
+    visibilite TEXT NOT NULL DEFAULT 'toutes' CHECK (visibilite IN ('toutes', 'amies')),
     date_creation TEXT NOT NULL DEFAULT (datetime('now')),
     FOREIGN KEY (proprietaire_id) REFERENCES utilisatrice (id) ON DELETE CASCADE
 );
@@ -198,6 +201,7 @@ CREATE TABLE IF NOT EXISTS contact (
     utilisatrice_id INTEGER NOT NULL,
     type TEXT NOT NULL,
     valeur TEXT NOT NULL,
+    visibilite TEXT NOT NULL DEFAULT 'toutes' CHECK (visibilite IN ('toutes', 'amies')),
     UNIQUE (utilisatrice_id, type, valeur),
     FOREIGN KEY (utilisatrice_id) REFERENCES utilisatrice (id) ON DELETE CASCADE
 );

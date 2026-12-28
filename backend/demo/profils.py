@@ -1,36 +1,24 @@
-"""Dix profils de démonstration complets, faciles à enlever.
+"""Les dix profils de test. Tout est inventé.
 
-Depuis backend/ :
-    .venv/bin/python profils_demo.py              ajoute les profils
-    .venv/bin/python profils_demo.py --supprimer  les enlève avec tout leur contenu
-
-Tout est inventé : les numéros en 06 39 98 sont réservés à la fiction et les
-adresses en @demo.example n'existent pas. Les images (images_demo/) sont des dessins.
+Les numéros en 06 39 98 sont réservés à la fiction, les adresses en @demo.example
+n'existent pas, et les images (images/) sont des dessins.
 """
-import sys
-from datetime import datetime, timedelta, timezone
-from pathlib import Path
-
-from flask import current_app
-from werkzeug.security import generate_password_hash
-
-from app import create_app
-from db import get_db
-from modeles import (
-    amitie, commentaire, contact, evenement, interet, photo_profil, post, utilisatrice, vetement,
-)
-from routes.outils import effacer_photo, ranger_photo
 
 DOMAINE = "demo.example"
 MOT_DE_PASSE = "aurea1234"
-IMAGES = Path(__file__).with_name("images_demo")
 
+# Réglages de visibilité, pour avoir tous les cas sous la main :
+# - "tout_public" : tout est visible par tout le monde, même le téléphone ;
+# - "reserve_aux_amies" : les textes de publications, vêtements et contacts réservés, le reste est public ;
+# - "prive" : compte privé.
+# Sans précision, le téléphone et WhatsApp sont réservés aux amies, comme pour un vrai compte.
 # Photos : (image, légende ou None), de 2 à 5 par profil pour laisser des cases vides.
 # Publications : ("photo", image, texte), ("texte", texte),
 # ("evenement", image ou None, titre, lieu, dans combien de jours, heure, texte),
 # ("entraide", image ou None, titre, lieu, dans combien de jours ou None, texte).
 PROFILS = [
     {"nom": "Jeanne Morel", "ecole": "ENPC", "promo": 2027, "image": "jeanne",
+     "tout_public": True,
      "description": "Génie civil, folle de ponts et de randonnée. Je prépare le tour du Mont-Blanc cet été.",
      "photos": [("photo-montagne", "Mon terrain de jeu"), ("photo-pont", "Les ponts, ma passion"), ("photo-escalade", "Le mardi soir"),
                 ("photo-chat-carton", None)],
@@ -47,6 +35,7 @@ PROFILS = [
      "photos": [("photo-concert", "Toujours au premier rang"), ("photo-ville", None), ("photo-gateau", "Pour les anniversaires des copines"),
                 ("photo-chat-fete", "L'ambiance de l'asso"), ("photo-cafe", None)],
      "veut_etre_amie": True,
+     "reserve_aux_amies": ["Mon stage est validé ! Six mois sur les réseaux électriques, trop hâte.", "Robe rouge de soirée"],
      "contacts": [("whatsapp", "06 39 98 00 02"), ("instagram", "demo.fatou.diallo"), ("linkedin", "Fatou Diallo (démo)")],
      "gouts": {"danse": (["Afro", "Hip-hop", "Salsa"], 10), "musique": (["Pop", "Jazz"], 7), "association": (["Club danse"], 9),
                "science": (["Énergie", "Climat"], 8), "recherche": (["Me faire des amies", "Être mentor"], None)},
@@ -65,6 +54,7 @@ PROFILS = [
          ("Robe portefeuille lilas", "robe", "38", "Gif-sur-Yvette", "don"),
      ]},
     {"nom": "Mei Chen", "ecole": "Centrale Paris", "promo": 2027, "image": "mei",
+     "reserve_aux_amies": ["Mon assistant de nuit.", "Robe patineuse noire", f"mei.chen@{DOMAINE}"],
      "description": "Informatique, jeux de société et ramen. J'apprends le violon, mes voisines en souffrent.",
      "photos": [("photo-code", "Mon habitat naturel"), ("photo-chat-noir", "Pixel, mon assistant"), ("photo-cafe", None)],
      "contacts": [("discord", "demo_meichen"), ("telegram", "demo_meichen"), ("email", f"mei.chen@{DOMAINE}")],
@@ -74,8 +64,10 @@ PROFILS = [
                ("evenement", None, "Soirée escape game maison", "Résidence Kley, Palaiseau", 9, 20, "J'ai fabriqué les énigmes, venez les casser."),
                ("photo", "photo-chat-noir", "Mon assistant de nuit."),
                ("texte", "Quelqu'une pour monter une équipe au prochain hackathon ?")],
-     "vetement": ("Sweat à étoile", "pull", "S", "Palaiseau", "don")},
+     "vetement": ("Sweat à étoile", "pull", "S", "Palaiseau", "don"),
+     "autres_vetements": [("Robe patineuse noire", "robe", "S", "Palaiseau", "pret")]},
     {"nom": "Alice Lambert", "ecole": "Polytechnique", "promo": 2026, "image": "alice",
+     "reserve_aux_amies": ["Dimanche.", "Robe longue fleurie"],
      "description": "Agronomie, plantes d'appartement et longues siestes. Je donne des boutures !",
      "photos": [("photo-plante", "Une parmi douze"), ("photo-chat-sieste", "Le dimanche idéal")],
      "contacts": [("telephone", "06 39 98 00 04"), ("messenger", "demo.alice.lambert")],
@@ -85,8 +77,10 @@ PROFILS = [
                ("entraide", None, "Arroser mes plantes une semaine", "Palaiseau", 11, "Il y en a douze, je laisse un mode d'emploi."),
                ("photo", "photo-chat-sieste", "Dimanche."),
                ("texte", "Boutures de monstera à donner, il suffit d'apporter un petit pot.")],
-     "vetement": ("Gilet en laine", "pull", "M", "Palaiseau", "pret")},
+     "vetement": ("Gilet en laine", "pull", "M", "Palaiseau", "pret"),
+     "autres_vetements": [("Robe longue fleurie", "robe", "M", "Palaiseau", "pret")]},
     {"nom": "Priya Sharma", "ecole": "Mines Paris", "promo": 2025, "image": "priya",
+     "reserve_aux_amies": ["Révisions, troisième café.", "Jupe longue de fête"],
      "description": "Data et santé. Je cuisine beaucoup trop, venez m'aider à finir les plats.",
      "photos": [("photo-gateau", "Il penche, mais il est bon"), ("photo-cafe", "Le brunch, c'est sacré"), ("photo-livres", None),
                 ("photo-ville", "Mon quartier")],
@@ -97,8 +91,10 @@ PROFILS = [
                ("evenement", "photo-cafe", "Brunch partagé", "Maison des Mines, Paris 5e", 13, 11, "Chacune apporte un plat, je fais le café."),
                ("texte", "Si tu cherches un stage en santé, écris-moi : je partage mes contacts avec plaisir."),
                ("photo", "photo-cafe", "Révisions, troisième café.")],
-     "vetement": ("Châle brodé doré", "accessoire", "Unique", "Paris 5e", "pret")},
+     "vetement": ("Châle brodé doré", "accessoire", "Unique", "Paris 5e", "pret"),
+     "autres_vetements": [("Jupe longue de fête", "jupe", "38", "Paris 5e", "pret")]},
     {"nom": "Lina Haddad", "ecole": "ENSTA", "promo": 2027, "image": "ines",
+     "reserve_aux_amies": ["Paris la nuit, vue du bateau.", "Combinaison de voile"],
      "description": "Construction navale. Je fais de la voile dès qu'il y a du vent, et du yoga quand il n'y en a pas.",
      "photos": [("photo-mer", "Là où je suis bien"), ("photo-ville", None), ("photo-chat-roux", "Mousse, le chat du port"),
                 ("photo-montagne", None), ("photo-concert", "L'été dernier")],
@@ -109,9 +105,11 @@ PROFILS = [
                ("texte", "On cherche encore deux équipières pour la course de l'EDHEC. Aucun niveau exigé, juste l'envie."),
                ("entraide", None, "Un sac de couchage chaud", "Palaiseau", 15, "Pour un week-end en mer, je le rends lavé."),
                ("photo", "photo-ville", "Paris la nuit, vue du bateau.")],
-     "vetement": ("Marinière classique", "tshirt", "S", "Palaiseau", "don")},
+     "vetement": ("Marinière classique", "tshirt", "S", "Palaiseau", "don"),
+     "autres_vetements": [("Combinaison de voile", "sport", "S", "Palaiseau", "pret")]},
     {"nom": "Lucie Bernard", "ecole": "ENSAE", "promo": 2026, "image": "lucie",
      "description": "Statistiques le jour, romans la nuit. Je tiens le club de lecture.",
+     "prive": True,
      "photos": [("photo-livres", "Ma pile à lire"), ("photo-chat-blanc", "Elle juge mes lectures")],
      "contacts": [("email", f"lucie.bernard@{DOMAINE}"), ("telephone", "06 39 98 00 07")],
      "gouts": {"litterature": (["Romans contemporains", "Essais", "Classiques", "Féminisme"], 10), "association": (["Club de lecture"], 9),
@@ -128,6 +126,7 @@ PROFILS = [
                ("photo", "photo-chat-blanc", "Elle juge mes choix de lecture.")],
      "vetement": ("Blazer bordeaux", "veste", "38", "Palaiseau", "pret")},
     {"nom": "Aminata Koné", "ecole": "ENPC", "promo": 2026, "image": "aminata",
+     "tout_public": True,
      "description": "Ville durable et chantiers. Déléguée de promo, bavarde, toujours en retard de cinq minutes.",
      "photos": [("photo-chantier", "Mon bureau"), ("photo-ville", "Un jour, je construirai ça"), ("photo-concert", None)],
      "contacts": [("whatsapp", "06 39 98 00 08"), ("snapchat", "demo-ami-kone"), ("instagram", "demo.ami.kone"), ("linkedin", "Aminata Koné (démo)")],
@@ -139,6 +138,7 @@ PROFILS = [
                ("photo", "photo-ville", "Un jour, je construirai l'une de ces tours.")],
      "vetement": ("Chemise jaune", "chemise", "L", "Champs-sur-Marne", "pret")},
     {"nom": "Elena Rossi", "ecole": "Polytechnique", "promo": 2025, "image": "elena",
+     "tout_public": True,
      "description": "Électronique et espace. Je viens de Turin, et je cherche avec qui parler italien.",
      "photos": [("photo-soudure", "Un satellite, en vrai"), ("photo-escalade", "Mon premier 6a"), ("photo-montagne", None),
                 ("photo-plante", None)],
@@ -151,6 +151,7 @@ PROFILS = [
                ("texte", "Échange italien contre français, une heure par semaine autour d'un café ?")],
      "vetement": ("Manteau bleu nuit", "manteau", "M", "Palaiseau", "pret")},
     {"nom": "Nour Benkirane", "ecole": "ENSTA", "promo": 2026, "image": "nour",
+     "tout_public": True,
      "description": "Robotique et vélo. Je répare le tien si tu m'aides en thermodynamique.",
      "photos": [("photo-velo", "Remis à neuf par mes soins"), ("photo-chat-roux", "Mon voisin de palier"), ("photo-chantier", None)],
      "veut_etre_amie": True,
@@ -164,115 +165,13 @@ PROFILS = [
      "vetement": ("Pantalon cargo", "pantalon", "38", "Palaiseau", "don")},
 ]
 
+# Les amitiés de Fatou, le compte conseillé pour tester. Chaque profil est désigné par son image.
+#                    tout est public        les deux            compte privé
+#   ses amies        Jeanne, Aminata        Priya, Lina         -
+#   pas ses amies    Elena, Nour            Mei, Alice          Lucie
+AMIES = [("fatou", "jeanne"), ("fatou", "aminata"), ("fatou", "priya"), ("fatou", "ines")]
+# Demandes sans réponse : (qui demande, à qui).
+DEMANDES = [("lucie", "fatou"), ("fatou", "elena")]
+
 COMMENTAIRES = ["Trop bien !", "Je viens avec plaisir.", "J'adore.", "On en parle demain ?", "Bravo à toi !",
                 "Ça donne envie.", "Je suis partante.", "Magnifique !"]
-
-
-def email_de(profil):
-    return f"{profil['image']}@{DOMAINE}"
-
-
-def lire_image(nom):
-    return ranger_photo((IMAGES / f"{nom}.jpg").read_bytes()) if nom else None
-
-
-def publier(auteur_id, publication, date_creation):
-    genre, *valeurs = publication
-    communs = {"date_creation": date_creation}
-    if genre == "texte":
-        return post.creer(auteur_id, valeurs[0], **communs)
-    if genre == "photo":
-        return post.creer(auteur_id, valeurs[1], photo=lire_image(valeurs[0]), **communs)
-    if genre == "evenement":
-        image, titre, lieu, jours, heure, texte = valeurs
-        quand = (datetime.now() + timedelta(days=jours)).replace(hour=heure, minute=0)
-        return post.creer(auteur_id, texte, photo=lire_image(image), evenement={
-            "titre": titre, "lieu": lieu, "date_evenement": quand.strftime("%Y-%m-%d %H:%M"),
-        }, **communs)
-    image, titre, lieu, jours, texte = valeurs
-    besoin_le = (datetime.now() + timedelta(days=jours)).strftime("%Y-%m-%d") if jours else None
-    return post.creer(auteur_id, texte, photo=lire_image(image), entraide={
-        "titre": titre, "lieu": lieu, "date_besoin": besoin_le,
-    }, **communs)
-
-
-def preparer_rencontres(identifiant, profil):
-    """Photos de la carte, et demandes d'amitié envoyées aux vrais comptes par deux des profils."""
-    for image, legende in profil["photos"]:
-        photo_profil.ajouter(identifiant, lire_image(image), legende)
-    photo_profil.marquer_proposees(identifiant)
-    if profil.get("veut_etre_amie"):
-        for compte in get_db().execute(
-            "SELECT id FROM utilisatrice WHERE officielle = 0 AND email NOT LIKE ?", (f"%@{DOMAINE}",)
-        ).fetchall():
-            amitie.choisir(identifiant, compte["id"], "amie")
-
-
-def ajouter():
-    if any(utilisatrice.trouver_par_email(email_de(profil)) for profil in PROFILS):
-        print("Les profils de démonstration sont déjà là.")
-        return
-    mot_de_passe_hache = generate_password_hash(MOT_DE_PASSE)
-    ids = []
-    for profil in PROFILS:
-        identifiant = utilisatrice.creer(profil["nom"], profil["ecole"], email_de(profil),
-                                         mot_de_passe_hache, profil["promo"], profil["description"])
-        ids.append(identifiant)
-        utilisatrice.modifier_photo(identifiant, lire_image(f"portrait-{profil['image']}"))
-        for type_contact, valeur in profil["contacts"]:
-            contact.ajouter(identifiant, type_contact, valeur)
-        for categorie, (choix, importance) in profil["gouts"].items():
-            interet.repondre(identifiant, categorie, choix, [], importance)
-        for piece in [profil["vetement"], *profil.get("autres_vetements", [])]:
-            vetement.creer(identifiant, *piece)
-        preparer_rencontres(identifiant, profil)
-
-    # On publie à tour de rôle, de la plus ancienne à la plus récente.
-    maintenant = datetime.now(timezone.utc)
-    total = sum(len(profil["posts"]) for profil in PROFILS)
-    numero = 0
-    for tour in range(max(len(profil["posts"]) for profil in PROFILS)):
-        for rang, profil in enumerate(PROFILS):
-            if tour >= len(profil["posts"]):
-                continue
-            date = (maintenant - timedelta(minutes=35 * (total - numero))).strftime("%Y-%m-%d %H:%M:%S")
-            publication = profil["posts"][-1 - tour]
-            identifiant = publier(ids[rang], publication, date)
-            numero += 1
-            amies = [ids[(rang + pas) % len(ids)] for pas in range(1, 2 + (numero * 3) % 8)]
-            for amie in amies:
-                post.aimer(identifiant, amie)
-            if publication[0] == "evenement":
-                for amie in amies[:4]:
-                    evenement.participer(identifiant, amie)
-            for pas, amie in enumerate(amies[:numero % 3]):
-                commentaire.creer(identifiant, amie, COMMENTAIRES[(numero + pas) % len(COMMENTAIRES)])
-    print(f"{len(ids)} profils et {total} publications ajoutés.")
-
-
-def supprimer():
-    connexion = get_db()
-    motif = f"%@{DOMAINE}"
-    photos = [ligne["photo"] for ligne in connexion.execute(
-        "SELECT photo FROM utilisatrice WHERE email LIKE ? UNION "
-        "SELECT post.photo FROM post JOIN utilisatrice ON utilisatrice.id = post.auteur_id "
-        "WHERE utilisatrice.email LIKE ? UNION "
-        "SELECT vetement.photo FROM vetement JOIN utilisatrice ON utilisatrice.id = vetement.proprietaire_id "
-        "WHERE utilisatrice.email LIKE ? UNION "
-        "SELECT photo_profil.fichier FROM photo_profil "
-        "JOIN utilisatrice ON utilisatrice.id = photo_profil.utilisatrice_id "
-        "WHERE utilisatrice.email LIKE ?", (motif, motif, motif, motif),
-    )]
-    # Le reste (publications, likes, contacts…) part avec le compte, grâce à ON DELETE CASCADE.
-    nombre = connexion.execute("DELETE FROM utilisatrice WHERE email LIKE ?", (motif,)).rowcount
-    connexion.commit()
-    for photo in photos:
-        effacer_photo(photo)
-    print(f"{nombre} profils de démonstration supprimés.")
-
-
-if __name__ == "__main__":
-    application = create_app()
-    with application.app_context():
-        print(f"Base : {current_app.config['DATABASE']}")
-        supprimer() if "--supprimer" in sys.argv else ajouter()

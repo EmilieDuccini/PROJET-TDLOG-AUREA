@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "_visibilite.html" import choix_visibilite %}
 
 {% block titre %}Publier · AURÉA{% endblock %}
 
@@ -59,12 +60,17 @@
     </div>
     <p class="publier-compteur"><span id="compteur">0</span> / {{ longueur_max }}</p>
 
+    {% if type_post != "classique" %}
+    <p class="note-visibilite"><i class="ti ti-world"></i><span>{{ "Les événements sont visibles" if type_post == "evenement" else "Les demandes d'aide sont visibles" }} par tout le monde : c'est comme ça qu'on se rencontre.</span></p>
+    {% elif not officielle %}
+    {{ choix_visibilite("Qui peut la voir ?", prive) }}
+    {% endif %}
     {% if type_post != "evenement" %}
     <label class="interrupteur">
       <input type="checkbox" id="anonyme" name="anonyme" value="1">
       <span><b>Publier anonymement</b><small>Ni ton nom ni ta photo de profil n'apparaissent.</small></span>
     </label>
-    <p class="note-anonyme" id="note-anonyme" hidden>Relis ton texte et ta photo : un détail peut suffire à te reconnaître. Les mentions sont désactivées.</p>
+    <p class="note-anonyme" id="note-anonyme" hidden>Relis ton texte et ta photo : un détail peut suffire à te reconnaître. Les mentions sont désactivées, et la publication est visible par tout le monde.</p>
     {% endif %}
     <p class="publier-etat" id="etat" role="status"></p>
   </form>

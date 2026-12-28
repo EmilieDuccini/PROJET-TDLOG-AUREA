@@ -2,8 +2,8 @@
 on copie un numéro ou un pseudo, puis on s'écrit sur l'application de son choix."""
 from flask import Blueprint, jsonify, request, session
 
-from modeles import contact
-from routes.outils import exiger_connexion, telephone_valide
+from modeles import contact, visibilite
+from routes.outils import exiger_connexion, lire_visibilite, telephone_valide
 
 bp = Blueprint("contacts", __name__)
 bp.before_request(exiger_connexion)
@@ -14,15 +14,25 @@ AVEC_NUMERO = ("telephone", "whatsapp")
 AVEC_PSEUDO = ("instagram", "snapchat", "telegram")
 
 
-def contacts_du_profil(compte):
-    """Sans contact choisi, on affiche l'adresse email du compte."""
-    lignes = contact.lister(compte["id"]) or [{"id": None, "type": "email", "valeur": compte["email"]}]
+def contacts_du_profil(compte, est_proche):
+    """Les contacts à afficher. est_proche : c'est son propre profil, ou celui d'une amie.
+
+    La valeur d'un contact réservé n'est jamais envoyée au navigateur des autres.
+    Sans contact choisi, on affiche l'adresse email du compte.
+    """
+    lignes = contact.lister(compte["id"]) or [{
+        "id": None, "type": "email", "valeur": compte["email"],
+        "visibilite": visibilite.AMIES if compte["prive"] else visibilite.TOUTES,
+    }]
     return [
         {
             "id": ligne["id"],
             "libelle": contact.TYPES[ligne["type"]]["libelle"],
             "icone": contact.TYPES[ligne["type"]]["icone"],
-            "valeur": ligne["valeur"],
+            "reserve": ligne["visibilite"] == visibilite.AMIES,
+            "valeur": (
+                ligne["valeur"] if est_proche or ligne["visibilite"] == visibilite.TOUTES else None
+            ),
         }
         for ligne in lignes if ligne["type"] in contact.TYPES
     ]
@@ -54,8 +64,18 @@ def ajouter_contact():
     moi = session["utilisatrice_id"]
     if len(contact.lister(moi)) >= CONTACTS_MAX:
         return jsonify({"erreur": f"Tu peux mettre {CONTACTS_MAX} contacts au maximum."}), 400
-    contact.ajouter(moi, donnees["type"], valeur)
+    contact.ajouter(moi, donnees["type"], valeur, lire_visibilite(donnees, None))
     return jsonify({"ajoute": True}), 201
+
+
+@bp.put("/api/contacts/<int:identifiant>")
+def changer_visibilite(identifiant):
+    choix = lire_visibilite(request.get_json(silent=True), None)
+    if choix is None:
+        return jsonify({"erreur": "Choix inconnu."}), 400
+    if not contact.changer_visibilite(identifiant, session["utilisatrice_id"], choix):
+        return jsonify({"erreur": "Contact introuvable."}), 404
+    return jsonify({"visibilite": choix})
 
 
 @bp.delete("/api/contacts/<int:identifiant>")

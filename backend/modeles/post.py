@@ -1,9 +1,11 @@
 from db import get_db
+from modeles.visibilite import POST_AUTORISE, POST_RESERVE, est_amie
 
 
-SELECTION = """
+SELECTION = f"""
     SELECT post.id, post.auteur_id, post.contenu, post.avec_photo, post.couleur_photo,
-        post.photo, post.type, post.anonyme, post.date_creation,
+        post.photo, post.type, post.anonyme, post.visibilite, {POST_RESERVE} AS reservee,
+        utilisatrice.prive AS auteur_prive, post.date_creation,
         post.nb_likes + (SELECT COUNT(*) FROM aime WHERE aime.post_id = post.id) AS nb_likes,
         EXISTS (SELECT 1 FROM aime WHERE aime.post_id = post.id
             AND aime.utilisatrice_id = :moi) AS aime_par_moi,
@@ -29,18 +31,23 @@ SELECTION = """
     LEFT JOIN entraide ON entraide.post_id = post.id
 """
 
-VISIBLE = """
-    (post.anonyme = 1 OR post.auteur_id NOT IN
+VISIBLE = f"""
+    {POST_AUTORISE} AND (post.anonyme = 1 OR post.auteur_id NOT IN
         (SELECT masquee_id FROM sourdine WHERE utilisatrice_id = :moi))
 """
 
+# Jamais les anonymes : dans ce filtre, on saurait que l'autrice est une amie.
+D_UNE_AMIE = f"(post.anonyme = 0 AND {est_amie('post.auteur_id')})"
 
-def lister(lectrice_id, avant_id=None, limite=5, type_post=None):
+
+def lister(lectrice_id, avant_id=None, limite=5, type_post=None, amies_seulement=False):
     requete = SELECTION + "WHERE entraide.besoin IS NULL AND " + VISIBLE
     if avant_id is not None:
         requete += "AND post.id < :avant "
     if type_post is not None:
         requete += "AND post.type = :type "
+    if amies_seulement:
+        requete += f"AND {D_UNE_AMIE} "
     requete += "ORDER BY post.id DESC LIMIT :limite"
     return get_db().execute(requete, {
         "moi": lectrice_id, "avant": avant_id, "type": type_post, "limite": limite,
@@ -48,23 +55,26 @@ def lister(lectrice_id, avant_id=None, limite=5, type_post=None):
 
 
 def trouver(lectrice_id, identifiant):
+    """La publication, ou None si elle n'existe pas ou si la lectrice n'a pas le droit de la voir."""
     return get_db().execute(
-        SELECTION + "WHERE post.id = :id", {"moi": lectrice_id, "id": identifiant}
+        SELECTION + f"WHERE post.id = :id AND {POST_AUTORISE}",
+        {"moi": lectrice_id, "id": identifiant},
     ).fetchone()
 
 
-def lister_par_auteur(auteur_id, avec_anonymes=False):
+def lister_par_auteur(auteur_id, lectrice_id, avec_anonymes=False):
     return get_db().execute(
         "SELECT post.id, post.contenu, post.avec_photo, post.couleur_photo, post.photo, "
-        "post.type, post.anonyme, post.date_creation, "
+        f"post.type, post.anonyme, {POST_RESERVE} AS reservee, post.date_creation, "
         "COALESCE(evenement.titre, entraide.titre) AS titre, "
         "COALESCE(evenement.lieu, entraide.lieu) AS lieu, "
         "evenement.date_evenement, evenement.officiel, entraide.resolue "
-        "FROM post LEFT JOIN evenement ON evenement.post_id = post.id "
+        "FROM post JOIN utilisatrice ON utilisatrice.id = post.auteur_id "
+        "LEFT JOIN evenement ON evenement.post_id = post.id "
         "LEFT JOIN entraide ON entraide.post_id = post.id "
-        "WHERE post.auteur_id = ? AND entraide.besoin IS NULL AND post.anonyme <= ? "
-        "ORDER BY post.id DESC",
-        (auteur_id, int(avec_anonymes)),
+        "WHERE post.auteur_id = :auteur AND entraide.besoin IS NULL AND post.anonyme <= :anonymes "
+        f"AND {POST_AUTORISE} ORDER BY post.id DESC",
+        {"auteur": auteur_id, "moi": lectrice_id, "anonymes": int(avec_anonymes)},
     ).fetchall()
 
 
@@ -76,7 +86,7 @@ def inserer(connexion, table, valeurs):
 
 def creer(auteur_id, contenu, avec_photo=False, couleur_photo=None,
           nb_likes=0, nb_commentaires=0, date_creation=None, photo=None,
-          anonyme=False, evenement=None, entraide=None, mentions=()):
+          anonyme=False, evenement=None, entraide=None, mentions=(), visibilite="toutes"):
     connexion = get_db()
     valeurs = {
         "auteur_id": auteur_id,
@@ -86,6 +96,7 @@ def creer(auteur_id, contenu, avec_photo=False, couleur_photo=None,
         "photo": photo,
         "type": "evenement" if evenement else "entraide" if entraide else "classique",
         "anonyme": int(anonyme),
+        "visibilite": visibilite,
         "nb_likes": nb_likes,
         "nb_commentaires": nb_commentaires,
     }
@@ -155,10 +166,24 @@ def supprimer(identifiant, auteur_id):
     return curseur.rowcount > 0
 
 
-def existe(identifiant):
+def est_visible(identifiant, lectrice_id):
     return get_db().execute(
-        "SELECT 1 FROM post WHERE id = ?", (identifiant,)
+        "SELECT 1 FROM post JOIN utilisatrice ON utilisatrice.id = post.auteur_id "
+        f"WHERE post.id = :id AND {POST_AUTORISE}", {"id": identifiant, "moi": lectrice_id}
     ).fetchone() is not None
+
+
+def changer_visibilite(identifiant, auteur_id, visibilite):
+    """Sans effet sur ce qui reste toujours public (voir modeles/visibilite.py)."""
+    connexion = get_db()
+    curseur = connexion.execute(
+        "UPDATE post SET visibilite = ? "
+        "WHERE id = ? AND auteur_id = ? AND type = 'classique' AND anonyme = 0 "
+        "AND auteur_id NOT IN (SELECT id FROM utilisatrice WHERE officielle = 1)",
+        (visibilite, identifiant, auteur_id),
+    )
+    connexion.commit()
+    return curseur.rowcount > 0
 
 
 def aimer(identifiant, utilisatrice_id):

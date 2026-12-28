@@ -6,6 +6,17 @@ function envoyerChoix(identifiant, choix) {
   return envoyerJson(`/api/rencontres/${identifiant}`, { choix }, "PUT");
 }
 
+function retirerAmie(identifiant, prenom, apres) {
+  confirmer(`Retirer ${prenom} de tes amies ? Vous ne verrez plus ce que vous réservez à vos amies. Aucun message ne lui est envoyé.`, "Retirer", async () => {
+    try {
+      await appeler(`/api/amies/${identifiant}`, { method: "DELETE" });
+      apres();
+    } catch (erreur) {
+      afficherMessage(erreur.message);
+    }
+  });
+}
+
 function etincelles(zone, x, y, nombre = 22) {
   if (mouvementReduit) {
     return;
