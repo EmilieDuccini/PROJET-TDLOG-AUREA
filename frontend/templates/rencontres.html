@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% from "_interets.html" import liste with context %}
+
+{% block titre %}Rencontres · AURÉA{% endblock %}
+
+{% block styles %}
+<link rel="stylesheet" href="{{ url_for('static', filename='styles/navigation.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='styles/interets.css') }}">
+{% endblock %}
+
+{% block contenu %}
+{% set page_active = "rencontres" %}
+{% include "_navigation.html" %}
+
+<main class="rencontres">
+  <h1>Rencontres</h1>
+  <p>Les cartes pour découvrir les autres filles arrivent bientôt. Tes réponses serviront à te proposer celles qui te ressemblent.</p>
+  <p><a class="bouton-principal" href="{{ url_for('interets.page_questions') }}">
+    {{ "Continuer mes réponses" if restantes else "Modifier mes réponses" }}</a></p>
+  {% if interets %}
+  {{ liste(interets, True) }}
+  {% endif %}
+</main>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/menu.js') }}"></script>
+{% endblock %}

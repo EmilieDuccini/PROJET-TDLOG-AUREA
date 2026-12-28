@@ -164,3 +164,30 @@ CREATE TABLE IF NOT EXISTS demande (
 
 CREATE INDEX IF NOT EXISTS index_vetement_categorie ON vetement (categorie);
 CREATE INDEX IF NOT EXISTS index_demande_vetement ON demande (vetement_id);
+
+CREATE TABLE IF NOT EXISTS interet (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    categorie TEXT NOT NULL,
+    nom TEXT NOT NULL,
+    cle TEXT NOT NULL,
+    propose INTEGER NOT NULL DEFAULT 0 CHECK (propose IN (0, 1)),
+    UNIQUE (categorie, cle)
+);
+
+CREATE TABLE IF NOT EXISTS gout (
+    utilisatrice_id INTEGER NOT NULL,
+    interet_id INTEGER NOT NULL,
+    PRIMARY KEY (utilisatrice_id, interet_id),
+    FOREIGN KEY (utilisatrice_id) REFERENCES utilisatrice (id) ON DELETE CASCADE,
+    FOREIGN KEY (interet_id) REFERENCES interet (id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS question_vue (
+    utilisatrice_id INTEGER NOT NULL,
+    categorie TEXT NOT NULL,
+    importance INTEGER CHECK (importance BETWEEN 1 AND 10),
+    PRIMARY KEY (utilisatrice_id, categorie),
+    FOREIGN KEY (utilisatrice_id) REFERENCES utilisatrice (id) ON DELETE CASCADE
+);
+
+CREATE INDEX IF NOT EXISTS index_gout_interet ON gout (interet_id);

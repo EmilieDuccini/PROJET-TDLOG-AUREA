@@ -9,7 +9,7 @@ from werkzeug.security import generate_password_hash
 
 from app import create_app
 from db import get_db
-from modeles import demande, entraide, evenement, post, utilisatrice, vetement
+from modeles import demande, entraide, evenement, interet, post, utilisatrice, vetement
 
 MOT_DE_PASSE = "aurea1234"
 
@@ -155,6 +155,35 @@ VETEMENTS = [
 ]
 
 
+GOUTS = {
+    1: {"sport": (["Escalade", "Course à pied", "Natation"], [], 8), "cuisine": (["Brunch", "Italienne"], [], 6),
+        "sortie": (["Café entre amies", "Concerts"], [], None), "musique": (["Pop", "Jazz"], ["Clara Luciani"], 7)},
+    2: {"litterature": (["Essais", "Romans contemporains"], ["Annie Ernaux"], 9), "langue": (["Français", "Arabe", "Anglais"], [], None),
+        "engagement": (["Écologie", "Femmes dans les sciences"], [], 9), "association": (["Asso écologie"], ["Elles Bougent"], None)},
+    3: {"creation": (["Photographie"], ["Photo argentique"], 10), "sport": (["Randonnée", "Ski alpin", "VTT"], [], 7),
+        "voyage": (["Sac à dos", "Montagne"], [], 8), "pays": (["Islande", "Japon"], [], None)},
+    4: {"creation": (["Théâtre", "Écriture"], [], 9), "association": (["Club théâtre"], [], 8),
+        "film": (["Cinéma d'auteur", "Comédie dramatique"], ["Agnès Varda"], 7), "science": (["Finance", "Statistiques"], [], None)},
+    5: {"sport": (["Escalade", "Yoga"], [], 10), "jeu": (["Jeux de société", "Escape games"], ["Dixit"], 6),
+        "manga": (["Shōjo", "Slice of life"], ["Nana"], 8)},
+    6: {"voyage": (["Échange universitaire", "City-trip"], [], 9), "langue": (["Français", "Anglais", "Wolof"], [], None),
+        "danse": (["Afro", "Hip-hop"], [], 9), "cuisine": (["Africaine", "Street food"], [], 7)},
+    7: {"association": (["Bureau des élèves", "Comité gala"], [], 9), "sortie": (["Soirées étudiantes", "Galas", "Karaoké"], [], 8),
+        "serie": (["Comédie", "Sitcom"], ["Fleabag"], 5), "danse": (["Rock", "Salsa"], [], 6)},
+}
+
+
+def ajouter_gouts():
+    if get_db().execute("SELECT 1 FROM gout").fetchone() is not None:
+        return
+    for rang, reponses in GOUTS.items():
+        compte = utilisatrice.trouver_par_email(UTILISATRICES[rang][3])
+        if compte is not None:
+            for categorie, (choix, libres, importance) in reponses.items():
+                interet.repondre(compte["id"], categorie, choix, libres, importance)
+    print("Intérêts d'exemple ajoutés.")
+
+
 def ajouter_exemples():
     connexion = get_db()
     if utilisatrice.trouver_par_email(BDE[3]) is not None:
@@ -256,3 +285,4 @@ if __name__ == "__main__":
     with application.app_context():
         remplir()
         ajouter_exemples()
+        ajouter_gouts()

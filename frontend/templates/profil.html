@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "_interets.html" import liste with context %}
 
 {% block titre %}{{ "Mon profil" if est_moi else nom }} · AURÉA{% endblock %}
 
@@ -6,6 +7,7 @@
 <link rel="stylesheet" href="{{ url_for('static', filename='styles/navigation.css') }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='styles/accueil.css') }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='styles/profil.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='styles/interets.css') }}">
 {% endblock %}
 
 {% block contenu %}
@@ -78,6 +80,10 @@
             aria-selected="false" aria-controls="panneau-garde-robe" data-cible="panneau-garde-robe">
       <i class="ti ti-hanger"></i><span>Garde-robe</span>
     </button>
+    <button class="onglet" type="button" role="tab" id="onglet-interets"
+            aria-selected="false" aria-controls="panneau-interets" data-cible="panneau-interets">
+      <i class="ti ti-sparkles"></i><span>Intérêts</span>
+    </button>
   </nav>
 
   <section class="panneau" id="panneau-publications" role="tabpanel" aria-labelledby="onglet-publications">
@@ -111,6 +117,21 @@
       <i class="ti ti-hanger"></i>
       <p>Aucun vêtement pour l'instant.</p>
       {% if est_moi %}<p><a href="{{ url_for('garde_robe.page_ajouter') }}">Ajouter un vêtement</a></p>{% endif %}
+    </div>
+    {% endif %}
+  </section>
+
+  <section class="panneau" id="panneau-interets" role="tabpanel" aria-labelledby="onglet-interets" hidden>
+    {% if est_moi %}
+    <p class="interets-action"><a class="bouton-discret" href="{{ url_for('interets.page_questions') }}">
+      <i class="ti ti-pencil"></i>{{ "Compléter mes intérêts" if interets else "Répondre aux petites questions" }}</a></p>
+    {% endif %}
+    {% if interets %}
+    {{ liste(interets, est_moi) }}
+    {% else %}
+    <div class="etat-vide">
+      <i class="ti ti-sparkles"></i>
+      <p>Aucun intérêt renseigné pour l'instant.</p>
     </div>
     {% endif %}
   </section>

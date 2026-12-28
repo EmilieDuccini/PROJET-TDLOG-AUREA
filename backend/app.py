@@ -7,7 +7,7 @@ import config
 import db
 from modeles import demande, entraide as aides, utilisatrice
 from routes import (
-    accueil, auth, commentaires, contact, entraide, evenements, garde_robe, moderation,
+    accueil, auth, commentaires, contact, entraide, evenements, garde_robe, interets, moderation,
     profil, recherche,
 )
 
@@ -57,6 +57,7 @@ def create_app():
     app.register_blueprint(entraide.bp)
     app.register_blueprint(garde_robe.bp)
     app.register_blueprint(recherche.bp)
+    app.register_blueprint(interets.bp)
     app.context_processor(compter_notifications)
     app.after_request(proteger_reponse)
     app.cli.add_command(officialiser)

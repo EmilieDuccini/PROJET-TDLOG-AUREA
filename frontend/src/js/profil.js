@@ -152,3 +152,7 @@ const grilleVetements = document.getElementById("grille-vetements");
 if (grilleVetements) {
   grilleVetements.append(...JSON.parse(grilleVetements.dataset.vetements).map(carteVetement));
 }
+
+if (window.location.hash === "#interets") {
+  afficher("panneau-interets");
+}

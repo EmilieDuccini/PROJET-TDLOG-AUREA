@@ -1,0 +1,16 @@
+{% macro liste(interets, modifiable) %}
+<div class="interets">
+  {% for groupe in interets %}
+  <section class="interet-groupe">
+    <h2><i class="ti ti-{{ groupe.icone }}"></i>{{ groupe.titre }}
+      {% if modifiable %}<a href="{{ url_for('interets.page_questions', question=groupe.code) }}" aria-label="Modifier : {{ groupe.titre }}"><i class="ti ti-pencil"></i></a>{% endif %}
+    </h2>
+    <ul>
+      {% for gout in groupe.gouts %}
+      <li class="{{ 'commun' if gout.commun and not modifiable }}">{{ gout.nom }}{% if gout.commun and not modifiable %}<span class="visuel-cache"> (en commun)</span>{% endif %}</li>
+      {% endfor %}
+    </ul>
+  </section>
+  {% endfor %}
+</div>
+{% endmacro %}

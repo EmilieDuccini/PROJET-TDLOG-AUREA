@@ -34,6 +34,8 @@ def ajouter_colonne_si_absente(connexion, table, colonne, definition):
 
 
 def init_db():
+    from modeles.interet import charger_catalogue
+
     schema = Path(__file__).with_name("schema.sql").read_text(encoding="utf-8")
     connexion = get_db()
     connexion.executescript(schema)
@@ -44,6 +46,7 @@ def init_db():
     ajouter_colonne_si_absente(connexion, "post", "photo", "TEXT")
     ajouter_colonne_si_absente(connexion, "post", "type", "TEXT NOT NULL DEFAULT 'classique'")
     ajouter_colonne_si_absente(connexion, "post", "anonyme", "INTEGER NOT NULL DEFAULT 0")
+    charger_catalogue(connexion)
     connexion.commit()
 
 

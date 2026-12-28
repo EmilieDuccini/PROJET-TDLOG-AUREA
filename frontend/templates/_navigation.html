@@ -39,7 +39,9 @@
       <i class="ti ti-heart-handshake"></i>Entraide
       {% if nouvelles_entraide %}<span class="pastille">{{ nouvelles_entraide }}</span>{% endif %}
     </a>
-    <button class="lien-menu" type="button" data-bientot="Les rencontres arrivent bientôt."><i class="ti ti-users"></i>Rencontres</button>
+    <a class="lien-menu {{ 'actif' if page_active == 'rencontres' }}" href="{{ url_for('interets.page_rencontres') }}">
+      <i class="ti ti-users"></i>Rencontres
+    </a>
     <div class="menu-bas">
       <label class="lien-menu petit bascule-theme">
         <i class="ti ti-sun-moon"></i>Mode lilas

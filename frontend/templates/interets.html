@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+
+{% block titre %}Mes intérêts · AURÉA{% endblock %}
+
+{% block styles %}
+<link rel="stylesheet" href="{{ url_for('static', filename='styles/interets.css') }}">
+{% endblock %}
+
+{% block contenu %}
+<main class="questionnaire" id="questionnaire" data-depart="{{ depart }}" data-seule="{{ 'oui' if seule else 'non' }}"
+      data-premiere="{{ 'oui' if premiere_fois and not seule else 'non' }}" data-libres-max="{{ libres_max }}"
+      data-fin="{{ url_for('profil.page_profil') ~ '#interets' if seule else url_for('interets.page_rencontres') }}"
+      data-accueil="{{ url_for('accueil.page_accueil') }}">
+  <header class="questionnaire-tete">
+    <button class="bouton-icone" id="precedent" type="button" aria-label="Question précédente"><i class="ti ti-arrow-left"></i></button>
+    <div class="avancee" id="avancee" role="progressbar" aria-label="Avancée" aria-valuemin="1" aria-valuemax="{{ questions|length }}"><span></span></div>
+    <button class="bouton-icone" id="quitter" type="button" aria-label="Fermer"><i class="ti ti-x"></i></button>
+  </header>
+
+  <section class="question" id="question" aria-live="polite"></section>
+
+  <footer class="questionnaire-pied">
+    <p class="etat-erreur" id="etat" role="status"></p>
+    <button class="bouton-discret" id="passer" type="button">Passer</button>
+    <button class="bouton-principal" id="suivant" type="button">Suivant</button>
+  </footer>
+</main>
+<script type="application/json" id="donnees">{{ questions|tojson }}</script>
+<template id="champ-libre"><input class="champ-texte" type="text" maxlength="{{ longueur_libre }}" autocomplete="off"></template>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/interets.js') }}"></script>
+{% endblock %}

@@ -6,8 +6,9 @@ from flask import (
     send_from_directory, session, url_for,
 )
 
-from modeles import moderation, post, utilisatrice, vetement
+from modeles import interet, moderation, post, utilisatrice, vetement
 from routes.garde_robe import vers_json as vetement_json
+from routes.interets import resume
 from routes.outils import adresse_photo, couleur_sure, initiales, telephone_valide
 
 bp = Blueprint("profil", __name__)
@@ -53,6 +54,9 @@ def afficher_profil(compte, est_moi):
         initiales=initiales(compte["nom"]),
         publications=publications,
         nb_publications=len(publications),
+        interets=resume(interet.lister_gouts(
+            compte["id"], None if est_moi else session["utilisatrice_id"]
+        )),
         telephone=compte["telephone"] if est_moi else None,
         vetements=[
             vetement_json(ligne)
