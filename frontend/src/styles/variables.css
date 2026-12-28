@@ -25,7 +25,7 @@
   --color-accent-light: #E2C377;      /* Doré clair : logo, icônes */
   --color-background-light: #FFFFFF;
   --color-background-dark: #E6E2E8;
-  --color-line: #8A7038;              /* Doré : contours */
+  --color-line: #7F4BAA;              /* Violet : contours */
   --color-link: #BE95E0;              /* Violet clair : liens, lisible sur le noir */
 
   /* Couleurs fonctionnelles */
@@ -43,7 +43,7 @@
   /* Couleurs des interactions */
   --color-hover: #E2C377;
   --color-active: #C9A24B;
-  --color-focus: #E2C377;
+  --color-focus: #BE95E0;
 
   /* Overlay */
   --color-overlay: rgba(0, 0, 0, 0.55);

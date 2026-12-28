@@ -63,8 +63,8 @@
 }
 
 .saisie:focus-within {
-  border-color: var(--color-accent-light);
-  box-shadow: 0 0 0 3px rgba(201, 162, 75, 0.25);
+  border-color: var(--color-focus);
+  box-shadow: 0 0 0 3px rgba(190, 149, 224, 0.25);
 }
 
 .saisie.erreur {
