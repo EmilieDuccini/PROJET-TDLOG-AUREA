@@ -60,14 +60,23 @@ async function supprimer(donnees, article) {
   }
 }
 
+function lienProfil(donnees, classe, texte) {
+  const lien = creer("a", classe, texte);
+  lien.href = donnees.profil;
+  return lien;
+}
+
 function carte(donnees) {
   const article = creer("article", "publication");
 
   const entete = creer("header", "publication-entete");
   const infos = creer("div");
-  infos.appendChild(creer("div", "auteur", donnees.auteur));
+  infos.appendChild(lienProfil(donnees, "auteur", donnees.auteur));
   infos.appendChild(creer("div", "meta", `${donnees.ecole} · ${depuis(donnees.date)}`));
-  entete.appendChild(creer("div", "avatar", donnees.initiales));
+  const avatar = lienProfil(donnees, "avatar", donnees.initiales);
+  avatar.setAttribute("aria-hidden", "true");
+  avatar.tabIndex = -1;
+  entete.appendChild(avatar);
   entete.appendChild(infos);
   if (donnees.a_moi) {
     const corbeille = creer("button", "supprimer", "Supprimer");

@@ -74,11 +74,17 @@
   font-family: var(--font-heading);
   font-weight: var(--font-weight-bold);
   font-size: var(--font-size-sm);
+  text-decoration: none;
 }
 
 .auteur {
   font-weight: var(--font-weight-bold);
   font-size: 15px;
+  text-decoration: none;
+}
+
+.auteur:hover {
+  text-decoration: underline;
 }
 
 .meta {

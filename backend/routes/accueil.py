@@ -24,6 +24,7 @@ def vers_json(ligne):
         "id": ligne["id"],
         "a_moi": ligne["auteur_id"] == session.get("utilisatrice_id"),
         "auteur": ligne["auteur_nom"],
+        "profil": url_for("profil.page_profil_autre", identifiant=ligne["auteur_id"]),
         "initiales": initiales(ligne["auteur_nom"]),
         "ecole": ecole_promo(ligne),
         "contenu": ligne["contenu"],

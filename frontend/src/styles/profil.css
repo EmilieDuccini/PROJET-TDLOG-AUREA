@@ -278,3 +278,30 @@
     margin-right: 0;
   }
 }
+
+.profil {
+  position: relative;
+}
+
+.profil-fermer {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: var(--border-width-thin) solid var(--color-secondary);
+  border-radius: var(--radius-full);
+  font-size: 26px;
+  line-height: 1;
+  text-decoration: none;
+}
+
+.profil-fermer:hover {
+  background: var(--color-primary-light);
+}
+
+.profil-fermer + .profil-tete {
+  padding-right: 68px;
+}

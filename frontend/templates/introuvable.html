@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+
+{% block titre %}Page introuvable · AURÉA{% endblock %}
+
+{% block styles %}
+<link rel="stylesheet" href="{{ url_for('static', filename='styles/navigation.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='styles/profil.css') }}">
+{% endblock %}
+
+{% block contenu %}
+{% include "_navigation.html" %}
+
+<main class="etat-vide">
+  <i class="ti ti-user-off"></i>
+  <p>Ce profil n'existe pas ou n'existe plus.</p>
+  <p><a href="{{ url_for('accueil.page_accueil') }}">Retour à l'accueil</a></p>
+</main>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/menu.js') }}"></script>
+{% endblock %}

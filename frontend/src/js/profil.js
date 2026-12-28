@@ -15,3 +15,14 @@ function afficher(idPanneau) {
 onglets.forEach((onglet) => {
   onglet.addEventListener("click", () => afficher(onglet.dataset.cible));
 });
+
+const boutonFermer = document.getElementById("fermer-profil");
+
+if (boutonFermer) {
+  boutonFermer.addEventListener("click", (evenement) => {
+    if (document.referrer.startsWith(`${window.location.origin}/`) && window.history.length > 1) {
+      evenement.preventDefault();
+      window.history.back();
+    }
+  });
+}

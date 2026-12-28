@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 
-{% block titre %}Mon profil · AURÉA{% endblock %}
+{% block titre %}{{ "Mon profil" if est_moi else nom }} · AURÉA{% endblock %}
 
 {% block styles %}
 <link rel="stylesheet" href="{{ url_for('static', filename='styles/navigation.css') }}">
@@ -8,10 +8,13 @@
 {% endblock %}
 
 {% block contenu %}
-{% set page_active = "profil" %}
+{% set page_active = "profil" if est_moi else "" %}
 {% include "_navigation.html" %}
 
 <main class="profil">
+  {% if not est_moi %}
+  <a class="profil-fermer" id="fermer-profil" href="{{ url_for('accueil.page_accueil') }}" aria-label="Fermer le profil" title="Fermer">&times;</a>
+  {% endif %}
   <section class="profil-tete">
     <div class="avatar-grand">{{ initiales }}</div>
     <div class="profil-identite">
@@ -28,9 +31,10 @@
   {% if description %}
   <p class="profil-description">{{ description }}</p>
   {% else %}
-  <p class="profil-description vide">Ajoute une description pour te présenter.</p>
+  <p class="profil-description vide">{{ "Ajoute une description pour te présenter." if est_moi else "Pas encore de description." }}</p>
   {% endif %}
 
+  {% if est_moi %}
   <details class="profil-edition">
     <summary><i class="ti ti-pencil"></i>{{ "Modifier ma description" if description else "Ajouter une description" }}</summary>
     <form method="post" action="{{ url_for('profil.enregistrer_description') }}">
@@ -40,6 +44,7 @@
       <button type="submit">Enregistrer</button>
     </form>
   </details>
+  {% endif %}
 
   <nav class="onglets" role="tablist" aria-label="Contenu du profil">
     <button class="onglet actif" type="button" role="tab" id="onglet-publications"
@@ -78,7 +83,7 @@
   <section class="panneau" id="panneau-garde-robe" role="tabpanel" aria-labelledby="onglet-garde-robe" hidden>
     <div class="etat-vide">
       <i class="ti ti-hanger"></i>
-      <p>Ta garde-robe apparaîtra ici.</p>
+      <p>{{ "Ta" if est_moi else "Sa" }} garde-robe apparaîtra ici.</p>
       <small>Cette fonctionnalité arrive bientôt.</small>
     </div>
   </section>
@@ -86,7 +91,7 @@
   <section class="panneau" id="panneau-associations" role="tabpanel" aria-labelledby="onglet-associations" hidden>
     <div class="etat-vide">
       <i class="ti ti-users-group"></i>
-      <p>Tes associations et clubs apparaîtront ici.</p>
+      <p>{{ "Tes" if est_moi else "Ses" }} associations et clubs apparaîtront ici.</p>
       <small>Cette fonctionnalité arrive bientôt.</small>
     </div>
   </section>
