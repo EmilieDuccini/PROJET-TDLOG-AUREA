@@ -13,7 +13,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from app import create_app  # noqa: E402
 from db import get_db  # noqa: E402
-from modeles import post, utilisatrice  # noqa: E402
+from modeles import post, utilisatrice, vetement  # noqa: E402
 
 JPEG = b"\xff\xd8\xff\xe0 fausse image"
 
@@ -55,6 +55,36 @@ class TestProfil(unittest.TestCase):
         camille.delete("/api/profil/photo")
         self.assertEqual(list(self.photos.iterdir()), [])
         self.assertIsNone(ines.get("/api/posts").get_json()["posts"][0]["photo_profil"])
+
+    def test_chaque_type_a_sa_tuile(self):
+        with self.app.app_context():
+            post.creer(self.camille, "Juste un texte")
+            post.creer(self.camille, "Avec image", avec_photo=True)
+            post.creer(self.camille, "Venez", evenement={
+                "titre": "Soirée jeux", "lieu": "Champs", "date_evenement": "2027-02-03 19:00",
+            })
+            post.creer(self.camille, "Merci", entraide={"titre": "Une perceuse", "resolue": 1})
+            post.creer(self.camille, "Un secret", anonyme=True)
+        page = self.client(self.camille).get("/profil").text
+        for attendu in ("tuile-texte", "tuile-photo", "tuile-evenement", "tuile-entraide",
+                        "<b>3</b> févr.", "Champs", "Résolue"):
+            self.assertIn(attendu, page)
+        self.assertEqual(page.count("tuile-anonyme"), 1)
+        vue_par_ines = self.client(self.ines).get(f"/profil/{self.camille}").text
+        self.assertIn("tuile-evenement", vue_par_ines)
+        self.assertNotIn("Un secret", vue_par_ines)
+
+    def test_armoire_du_profil(self):
+        ines = self.client(self.ines)
+        self.assertNotIn('id="armoire"', ines.get(f"/profil/{self.camille}").text)
+        with self.app.app_context():
+            for titre in ("Robe rouge", "Robe bleue"):
+                vetement.creer(self.camille, titre, "robe", "38", "Champs", "pret")
+            vetement.creer(self.ines, "Pull vert", "pull", "M", "Champs", "don")
+        page = ines.get(f"/profil/{self.camille}").text
+        self.assertIn('data-nombre="2 pièces"', page)
+        self.assertNotIn("piece-pull", page)
+        self.assertEqual(ines.get("/garde-robe").text.count('class="piece '), 15)
 
     def test_nouvelle_photo_remplace_l_ancienne(self):
         client = self.client(self.camille)

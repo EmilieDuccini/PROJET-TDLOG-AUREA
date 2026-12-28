@@ -59,6 +59,11 @@ armoire.addEventListener("click", (evenement) => {
   }
 }, true);
 
-window.requestAnimationFrame(() => {
-  window.requestAnimationFrame(() => armoire.classList.add("ouverte"));
-});
+// Les portes s'ouvrent quand l'armoire apparaît : tout de suite sur la page Garde-robe,
+// au clic sur l'onglet dans un profil.
+new IntersectionObserver((entrees, observateur) => {
+  if (entrees.some((entree) => entree.isIntersecting)) {
+    observateur.disconnect();
+    window.requestAnimationFrame(() => armoire.classList.add("ouverte"));
+  }
+}).observe(armoire);

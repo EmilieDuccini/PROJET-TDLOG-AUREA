@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "_armoire.html" import armoire %}
 
 {% block titre %}Garde-robe · AURÉA{% endblock %}
 
@@ -8,12 +9,6 @@
 {% endblock %}
 
 {% block contenu %}
-{% macro piece(code, hauteur, rang) %}
-      <a class="piece piece-{{ code }}" href="{{ url_for('garde_robe.page_vitrine', categorie=code) }}" aria-label="{{ categories[code] }}"
-         data-libelle="{{ categories[code] }}" data-nombre="{{ nombres.get(code, 0) }} pièce{{ 's' if nombres.get(code, 0) > 1 }}" style="--i: {{ rang }}">
-        <svg viewBox="0 0 120 {{ hauteur }}" aria-hidden="true"><use href="{{ url_for('static', filename='assets/vetements.svg') }}#{{ code }}"></use></svg>
-      </a>
-{% endmacro %}
 {% set page_active = "garde-robe" %}
 {% include "_navigation.html" %}
 
@@ -55,42 +50,7 @@
 
   <a class="bouton-principal voir-vitrine" href="{{ url_for('garde_robe.page_vitrine') }}">Voir la vitrine complète</a>
 
-  <div class="armoire" id="armoire">
-    <div class="corniche"></div>
-    <div class="caisson">
-      <div class="interieur">
-    <div class="etagere">
-      {% for code in ['chapeau', 'sac', 'accessoire'] %}
-      {{ piece(code, 92, loop.index0 + 0) }}
-      {% endfor %}
-    </div>
-        <div class="penderie">
-    <div class="tringle">
-      {% for code in ['chemise', 'tshirt', 'pull', 'veste', 'manteau'] %}
-      {{ piece(code, 200, loop.index0 + 0) }}
-      {% endfor %}
-    </div>
-    <div class="tringle">
-      {% for code in ['robe', 'robe_gala', 'jupe', 'pantalon', 'costume'] %}
-      {{ piece(code, 200, loop.index0 + 5) }}
-      {% endfor %}
-    </div>
-        </div>
-    <div class="etagere bas">
-      {% for code in ['chaussures', 'sport'] %}
-      {{ piece(code, 92, loop.index0 + 0) }}
-      {% endfor %}
-    </div>
-      </div>
-      <div class="porte gauche"><span class="poignee"></span></div>
-      <div class="porte droite"><span class="poignee"></span></div>
-    </div>
-    <div class="pieds"></div>
-  </div>
-
-  <a class="legende-armoire" id="legende-armoire" href="{{ url_for('garde_robe.page_vitrine') }}">
-    <b></b><span></span><i class="ti ti-arrow-right"></i>
-  </a>
+  {{ armoire(categories, nombres) }}
 </main>
 {% endblock %}
 

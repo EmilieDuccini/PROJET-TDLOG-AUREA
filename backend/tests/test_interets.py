@@ -45,6 +45,8 @@ class TestInterets(unittest.TestCase):
         self.assertEqual(self.compter("SELECT COUNT(*) FROM interet"), total)
 
     def test_premiere_visite(self):
+        self.assertEqual(self.zoe.get("/rencontres").location, "/rencontres/photos")
+        self.zoe.post("/rencontres/photos/suite")
         self.assertEqual(self.zoe.get("/rencontres").location, "/interets")
         self.assertIn('data-premiere="oui"', self.zoe.get("/interets").text)
         self.zoe.put("/api/interets/sport", json={"choix": []})

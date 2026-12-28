@@ -310,6 +310,76 @@ a.bouton-discret:active,
   white-space: nowrap;
 }
 
+.contacts-liste {
+  display: grid;
+  gap: 8px;
+  width: 100%;
+  max-width: 560px;
+  list-style: none;
+}
+
+.contact {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 8px 8px 14px;
+  border-radius: var(--radius-lg);
+  background: var(--color-primary-light);
+}
+
+.contact > i {
+  flex: none;
+  font-size: 24px;
+  color: var(--color-accent-light);
+}
+
+.contact-texte {
+  flex: 1;
+  display: grid;
+  min-width: 0;
+}
+
+.contact-texte small {
+  color: var(--color-border);
+}
+
+.contact-texte b {
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+
+.contact button {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 42px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: var(--color-tertiary);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-bold);
+}
+
+.contact button:hover {
+  background: var(--color-tertiary-light);
+}
+
+.contact .contact-retirer {
+  padding: 0 12px;
+  background: none;
+  color: var(--color-border);
+}
+
+.visuel-cache {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
 @media (min-width: 900px) {
   .titre-page {
     max-width: 496px;

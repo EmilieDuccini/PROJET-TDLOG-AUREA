@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% from "_contacts.html" import liste_contacts %}
+
+{% block titre %}Mes amies · AURÉA{% endblock %}
+
+{% block styles %}
+<link rel="stylesheet" href="{{ url_for('static', filename='styles/navigation.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='styles/accueil.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='styles/rencontres.css') }}">
+{% endblock %}
+
+{% macro portrait(personne) %}
+<span class="avatar">{% if personne.photo %}<img src="{{ personne.photo }}" alt="">{% else %}{{ personne.initiales }}{% endif %}</span>
+{% endmacro %}
+
+{% block contenu %}
+{% set page_active = "rencontres" %}
+{% include "_navigation.html" %}
+
+<main class="amies">
+  <a class="bouton-discret" href="{{ url_for('rencontres.page_rencontres') }}"><i class="ti ti-arrow-left"></i>Les profils</a>
+
+  <section>
+    <h1>Elles aimeraient devenir ton amie</h1>
+    {% for personne in demandes %}
+    <article class="amie" style="--i: {{ loop.index0 }}">
+      {{ portrait(personne) }}
+      <div class="amie-texte">
+        <b>{{ personne.nom }}</b>{% if personne.nouvelle %} <span class="etiquette don">Nouveau</span>{% endif %}
+        <small>{{ personne.ecole }}</small>
+      </div>
+      <div class="amie-actions">
+        <a class="bouton-discret" href="{{ url_for('profil.page_profil_autre', identifiant=personne.id) }}">Voir son profil</a>
+        <button class="bouton-principal" type="button" data-accepter="{{ personne.id }}"><i class="ti ti-heart-handshake"></i>Moi aussi</button>
+      </div>
+    </article>
+    {% else %}
+    <p class="amies-vide">Aucune demande pour l'instant.</p>
+    {% endfor %}
+    {% if demandes %}<p class="discret"><i class="ti ti-lock"></i>Si tu ne réponds pas, elle ne saura pas pourquoi.</p>{% endif %}
+  </section>
+
+  <section>
+    <h2>Tes amies</h2>
+    {% for personne in amies %}
+    <article class="amie" style="--i: {{ loop.index0 }}">
+      {{ portrait(personne) }}
+      <div class="amie-texte">
+        <b>{{ personne.nom }}</b>{% if personne.nouvelle %} <span class="etiquette don">Nouveau</span>{% endif %}
+        <small>{{ personne.ecole }}</small>
+      </div>
+      <div class="amie-actions">
+        <a class="bouton-discret" href="{{ url_for('profil.page_profil_autre', identifiant=personne.id) }}">Voir son profil</a>
+      </div>
+      {{ liste_contacts(personne.contacts) }}
+    </article>
+    {% else %}
+    <p class="amies-vide">Quand vous vous choisissez toutes les deux, elle apparaît ici avec ses contacts.</p>
+    {% endfor %}
+  </section>
+</main>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/menu.js') }}"></script>
+<script src="{{ url_for('static', filename='js/amitie.js') }}"></script>
+<script>
+document.querySelectorAll("[data-accepter]").forEach((bouton) => {
+  bouton.addEventListener("click", async () => {
+    bouton.disabled = true;
+    try {
+      const reponse = await envoyerChoix(bouton.dataset.accepter, "amie");
+      if (reponse.amies) {
+        await feterAmitie(reponse);
+      }
+      window.location.reload();
+    } catch (erreur) {
+      bouton.disabled = false;
+      afficherMessage(erreur.message);
+    }
+  });
+});
+</script>
+{% endblock %}

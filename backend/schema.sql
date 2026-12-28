@@ -9,6 +9,7 @@ CREATE TABLE IF NOT EXISTS utilisatrice (
     photo TEXT,
     telephone TEXT,
     officielle INTEGER NOT NULL DEFAULT 0 CHECK (officielle IN (0, 1)),
+    photos_proposees INTEGER NOT NULL DEFAULT 0 CHECK (photos_proposees IN (0, 1)),
     email TEXT NOT NULL UNIQUE,
     mot_de_passe_hache TEXT NOT NULL,
     date_creation TEXT NOT NULL DEFAULT (datetime('now'))
@@ -191,3 +192,35 @@ CREATE TABLE IF NOT EXISTS question_vue (
 );
 
 CREATE INDEX IF NOT EXISTS index_gout_interet ON gout (interet_id);
+
+CREATE TABLE IF NOT EXISTS contact (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    utilisatrice_id INTEGER NOT NULL,
+    type TEXT NOT NULL,
+    valeur TEXT NOT NULL,
+    UNIQUE (utilisatrice_id, type, valeur),
+    FOREIGN KEY (utilisatrice_id) REFERENCES utilisatrice (id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS photo_profil (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    utilisatrice_id INTEGER NOT NULL,
+    fichier TEXT NOT NULL,
+    legende TEXT,
+    FOREIGN KEY (utilisatrice_id) REFERENCES utilisatrice (id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS rencontre (
+    auteur_id INTEGER NOT NULL,
+    cible_id INTEGER NOT NULL,
+    choix TEXT NOT NULL CHECK (choix IN ('amie', 'passer')),
+    vue INTEGER NOT NULL DEFAULT 0 CHECK (vue IN (0, 1)),
+    date_creation TEXT NOT NULL DEFAULT (datetime('now')),
+    PRIMARY KEY (auteur_id, cible_id),
+    CHECK (auteur_id <> cible_id),
+    FOREIGN KEY (auteur_id) REFERENCES utilisatrice (id) ON DELETE CASCADE,
+    FOREIGN KEY (cible_id) REFERENCES utilisatrice (id) ON DELETE CASCADE
+);
+
+CREATE INDEX IF NOT EXISTS index_photo_profil ON photo_profil (utilisatrice_id);
+CREATE INDEX IF NOT EXISTS index_rencontre_cible ON rencontre (cible_id);

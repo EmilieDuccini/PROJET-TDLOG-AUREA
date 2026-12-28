@@ -44,6 +44,44 @@ function afficherMessage(texte) {
   window.setTimeout(() => message.remove(), 3200);
 }
 
+async function copier(texte) {
+  if (navigator.clipboard) {
+    await navigator.clipboard.writeText(texte);
+    return;
+  }
+  // Sans https (téléphone sur le Wi-Fi local), le navigateur n'offre que l'ancienne méthode.
+  const zone = creer("textarea");
+  zone.value = texte;
+  zone.style.position = "fixed";
+  zone.style.opacity = "0";
+  document.body.appendChild(zone);
+  zone.select();
+  const copie = document.execCommand("copy");
+  zone.remove();
+  if (!copie) {
+    throw new Error("copie");
+  }
+}
+
+document.addEventListener("click", async (evenement) => {
+  const boutonCopier = evenement.target.closest("[data-copier]");
+  if (!boutonCopier) {
+    return;
+  }
+  const texte = boutonCopier.dataset.copier;
+  const libelle = boutonCopier.querySelector("span");
+  try {
+    await copier(texte);
+    libelle.textContent = "Copié !";
+    window.setTimeout(() => {
+      libelle.textContent = "Copier";
+    }, 1800);
+    afficherMessage(`Copié : ${texte}`);
+  } catch (erreur) {
+    afficherMessage("La copie n'a pas marché. Sélectionne le texte pour le copier.");
+  }
+});
+
 function ouvrirFeuille(construire) {
   const dialogue = creer("dialog", "feuille");
   const corps = creer("div", "feuille-corps");

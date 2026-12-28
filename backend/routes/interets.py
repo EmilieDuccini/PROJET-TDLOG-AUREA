@@ -1,4 +1,4 @@
-from flask import Blueprint, jsonify, redirect, render_template, request, session, url_for
+from flask import Blueprint, jsonify, render_template, request, session
 
 from modeles import interet
 from modeles.catalogue import QUESTIONS
@@ -17,19 +17,6 @@ def resume(gouts):
          "icone": QUESTIONS[categorie]["icone"], "gouts": lignes}
         for categorie, lignes in gouts.items() if lignes
     ]
-
-
-@bp.get("/rencontres")
-def page_rencontres():
-    moi = session["utilisatrice_id"]
-    vues = interet.questions_vues(moi)
-    if not vues:
-        return redirect(url_for("interets.page_questions"))
-    return render_template(
-        "rencontres.html",
-        interets=resume(interet.lister_gouts(moi)),
-        restantes=len(QUESTIONS.keys() - vues.keys()),
-    )
 
 
 @bp.get("/interets")

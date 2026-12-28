@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+
+{% block titre %}Mes photos · AURÉA{% endblock %}
+
+{% block styles %}
+<link rel="stylesheet" href="{{ url_for('static', filename='styles/navigation.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='styles/rencontres.css') }}">
+{% endblock %}
+
+{% block contenu %}
+{% set page_active = "rencontres" %}
+{% include "_navigation.html" %}
+
+<main class="mes-photos">
+  <header>
+    <h1>{{ "Montre qui tu es" if premiere_fois else "Mes photos" }}</h1>
+    <p>Ajoute jusqu'à {{ photos_max }} photos qui te racontent, en plus de ta photo de profil. On les verra sur ta carte dans Rencontres et sur ton profil.</p>
+  </header>
+
+  <ul class="album" id="album" data-longueur="{{ longueur_legende }}">
+    {% for photo in photos %}
+    <li class="album-photo" style="--i: {{ loop.index0 }}">
+      <img src="{{ photo.adresse }}" alt="{{ photo.legende or 'Photo' }}">
+      {% if photo.legende %}<span class="album-legende">{{ photo.legende }}</span>{% endif %}
+      <button class="album-retirer" type="button" data-retirer-photo="{{ photo.id }}" aria-label="Retirer cette photo"><i class="ti ti-x"></i></button>
+    </li>
+    {% endfor %}
+    {% for idee in idees[photos|length:] %}
+    <li class="album-vide" style="--i: {{ photos|length + loop.index0 }}">
+      <label>
+        <i class="ti ti-plus"></i><span>{{ idee }}</span>
+        <input class="visuel-cache" type="file" accept="image/*" data-idee="{{ idee }}">
+      </label>
+    </li>
+    {% endfor %}
+  </ul>
+  <p class="etat-erreur" id="etat" role="status"></p>
+
+  <form method="post" action="{{ url_for('rencontres.continuer') }}">
+    <button class="bouton-principal grand" type="submit">{{ "Continuer" if photos or not premiere_fois else "Plus tard" }}</button>
+  </form>
+</main>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/menu.js') }}"></script>
+<script src="{{ url_for('static', filename='js/photos.js') }}"></script>
+{% endblock %}

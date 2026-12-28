@@ -5,10 +5,10 @@ from flask import Flask, session
 
 import config
 import db
-from modeles import demande, entraide as aides, utilisatrice
+from modeles import amitie, demande, entraide as aides, utilisatrice
 from routes import (
-    accueil, auth, commentaires, contact, entraide, evenements, garde_robe, interets, moderation,
-    profil, recherche,
+    accueil, auth, commentaires, contact, contacts, entraide, evenements, garde_robe, interets, moderation,
+    profil, recherche, rencontres,
 )
 
 RACINE = Path(__file__).resolve().parent.parent
@@ -17,10 +17,11 @@ RACINE = Path(__file__).resolve().parent.parent
 def compter_notifications():
     identifiant = session.get("utilisatrice_id")
     if identifiant is None:
-        return {"nouvelles_garde_robe": 0, "nouvelles_entraide": 0}
+        return {"nouvelles_garde_robe": 0, "nouvelles_entraide": 0, "nouvelles_rencontres": 0}
     return {
         "nouvelles_garde_robe": demande.compter_nouvelles(identifiant),
         "nouvelles_entraide": aides.compter_nouvelles(identifiant),
+        "nouvelles_rencontres": amitie.compter_nouvelles(identifiant),
     }
 
 
@@ -58,6 +59,8 @@ def create_app():
     app.register_blueprint(garde_robe.bp)
     app.register_blueprint(recherche.bp)
     app.register_blueprint(interets.bp)
+    app.register_blueprint(contacts.bp)
+    app.register_blueprint(rencontres.bp)
     app.context_processor(compter_notifications)
     app.after_request(proteger_reponse)
     app.cli.add_command(officialiser)

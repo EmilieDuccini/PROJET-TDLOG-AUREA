@@ -281,6 +281,36 @@
   color: var(--color-border);
 }
 
+.garde-robe-profil {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding-top: 20px;
+  overflow-x: clip;
+}
+
+.garde-robe-profil .tringle {
+  min-height: 150px;
+}
+
+.vetements-tete {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 42px;
+  padding: 0 12px;
+}
+
+.vetements-tete h2 {
+  font-family: var(--font-heading);
+  font-size: 20px;
+}
+
+.vetements-tete [hidden] {
+  display: none;
+}
+
 .etat-vitrine {
   padding: 24px 12px;
   text-align: center;
@@ -435,6 +465,10 @@
     display: grid;
     grid-template-columns: 1fr 1fr;
     margin: 0 -6px;
+  }
+
+  .penderie:has(.tringle:only-child) {
+    grid-template-columns: 1fr;
   }
 
   .tringle {

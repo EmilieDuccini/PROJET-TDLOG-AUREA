@@ -1,0 +1,41 @@
+{# Une tuile de la grille du profil. Chaque type de publication a sa propre présentation. #}
+{% macro tuile(publication) %}
+{% set image = publication.photo %}
+{% if publication.type == "evenement" %}
+<button class="tuile tuile-carte tuile-evenement{{ ' officiel' if publication.officiel }}{{ ' avec-photo' if image }}" type="button" data-publication="{{ publication.id }}">
+  {% if image %}<img src="{{ image }}" alt="" loading="lazy" decoding="async">{% endif %}
+  <span class="tuile-date"><b>{{ publication.date.jour }}</b> {{ publication.date.mois }}</span>
+  <span class="tuile-titre">{{ publication.contenu }}</span>
+  <span class="tuile-detail"><i class="ti ti-map-pin"></i><span>{{ publication.lieu }}</span></span>
+</button>
+{% elif publication.type == "entraide" %}
+<button class="tuile tuile-carte tuile-entraide{{ ' avec-photo' if image }}" type="button" data-publication="{{ publication.id }}">
+  {% if image %}<img src="{{ image }}" alt="" loading="lazy" decoding="async">{% endif %}
+  <span class="tuile-genre"><i class="ti ti-heart-handshake"></i>Entraide</span>
+  <span class="tuile-titre">{{ publication.contenu }}</span>
+  {% if publication.resolue %}
+  <span class="tuile-detail"><i class="ti ti-check"></i><span>Résolue</span></span>
+  {% elif publication.lieu %}
+  <span class="tuile-detail"><i class="ti ti-map-pin"></i><span>{{ publication.lieu }}</span></span>
+  {% endif %}
+  {{ marque_anonyme(publication) }}
+</button>
+{% elif image or publication.avec_photo %}
+<button class="tuile tuile-photo" type="button" data-publication="{{ publication.id }}"
+        aria-label="{{ publication.contenu or 'Publication' }}"{% if not image %} style="background: {{ publication.couleur }}"{% endif %}>
+  {% if image %}<img src="{{ image }}" alt="" loading="lazy" decoding="async">{% else %}<i class="ti ti-photo"></i>{% endif %}
+  {{ marque_anonyme(publication) }}
+</button>
+{% else %}
+<button class="tuile tuile-texte" type="button" data-publication="{{ publication.id }}">
+  <i class="ti ti-quote ouvrant" aria-hidden="true"></i>
+  <span class="tuile-citation">{{ publication.contenu }}</span>
+  <i class="ti ti-quote fermant" aria-hidden="true"></i>
+  {{ marque_anonyme(publication) }}
+</button>
+{% endif %}
+{% endmacro %}
+
+{% macro marque_anonyme(publication) %}
+{% if publication.anonyme %}<span class="tuile-anonyme" title="Publiée anonymement"><i class="ti ti-eye-off"></i><span class="visuel-cache">Publiée anonymement</span></span>{% endif %}
+{% endmacro %}

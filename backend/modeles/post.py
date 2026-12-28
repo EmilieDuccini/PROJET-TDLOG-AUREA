@@ -57,7 +57,9 @@ def lister_par_auteur(auteur_id, avec_anonymes=False):
     return get_db().execute(
         "SELECT post.id, post.contenu, post.avec_photo, post.couleur_photo, post.photo, "
         "post.type, post.anonyme, post.date_creation, "
-        "COALESCE(evenement.titre, entraide.titre) AS titre "
+        "COALESCE(evenement.titre, entraide.titre) AS titre, "
+        "COALESCE(evenement.lieu, entraide.lieu) AS lieu, "
+        "evenement.date_evenement, evenement.officiel, entraide.resolue "
         "FROM post LEFT JOIN evenement ON evenement.post_id = post.id "
         "LEFT JOIN entraide ON entraide.post_id = post.id "
         "WHERE post.auteur_id = ? AND entraide.besoin IS NULL AND post.anonyme <= ? "

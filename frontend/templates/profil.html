@@ -1,5 +1,8 @@
 {% extends "base.html" %}
 {% from "_interets.html" import liste with context %}
+{% from "_tuile.html" import tuile %}
+{% from "_armoire.html" import armoire %}
+{% from "_contacts.html" import liste_contacts %}
 
 {% block titre %}{{ "Mon profil" if est_moi else nom }} · AURÉA{% endblock %}
 
@@ -8,6 +11,8 @@
 <link rel="stylesheet" href="{{ url_for('static', filename='styles/accueil.css') }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='styles/profil.css') }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='styles/interets.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='styles/garde_robe.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='styles/rencontres.css') }}">
 {% endblock %}
 
 {% block contenu %}
@@ -15,9 +20,9 @@
 {% set sans_entete = True %}
 {% include "_navigation.html" %}
 
-<main class="profil">
+<main class="profil{{ ' depuis-rencontres' if depuis_rencontres }}">
   {% if not est_moi %}
-  <a class="profil-fermer" id="fermer-profil" href="{{ url_for('accueil.page_accueil') }}" aria-label="Fermer le profil" title="Fermer">&times;</a>
+  <a class="profil-fermer" id="fermer-profil" href="{{ url_for('rencontres.page_rencontres') if depuis_rencontres else url_for('accueil.page_accueil') }}" aria-label="Fermer le profil" title="Fermer">&times;</a>
   {% endif %}
   {% if not est_moi %}
   <button class="profil-options" id="profil-options" type="button" aria-label="Plus d'options"
@@ -31,8 +36,16 @@
     </div>
     <div class="profil-identite">
       <h1>{{ nom }}</h1>
-      <p class="profil-email"><i class="ti ti-mail"></i><span>{{ email }}</span></p>
     </div>
+  </section>
+
+  <section class="contacts" aria-label="Moyens de contact">
+    {{ liste_contacts(contacts, modifiable=est_moi) }}
+    {% if est_moi %}
+    <button class="bouton-discret" id="ajouter-contact" type="button" data-types='{{ types_contact|tojson }}'
+            data-longueur="{{ longueur_contact }}"><i class="ti ti-plus"></i>Ajouter un contact</button>
+    {% if not contacts[0].id %}<small>Pour l'instant, c'est le mail de ton compte qui s'affiche. Dès que tu ajoutes un contact, seuls ceux que tu as choisis sont visibles.</small>{% endif %}
+    {% endif %}
   </section>
 
   <ul class="profil-infos">
@@ -44,6 +57,20 @@
   <p class="profil-description">{{ description }}</p>
   {% else %}
   <p class="profil-description vide">{{ "Ajoute une description pour te présenter." if est_moi else "Pas encore de description." }}</p>
+  {% endif %}
+
+  {% if photos or est_moi %}
+  <section class="galerie" aria-label="Photos">
+    {% for photo in photos %}
+    <figure>
+      <img src="{{ photo.adresse }}" alt="" loading="lazy" decoding="async">
+      {% if photo.legende %}<figcaption>{{ photo.legende }}</figcaption>{% endif %}
+    </figure>
+    {% endfor %}
+    {% if est_moi %}
+    <a class="galerie-ajouter" href="{{ url_for('rencontres.page_photos') }}"><i class="ti ti-camera-plus"></i>{{ "Gérer mes photos" if photos else "Ajouter des photos qui me racontent" }}</a>
+    {% endif %}
+  </section>
   {% endif %}
 
   {% if est_moi %}
@@ -90,15 +117,7 @@
     {% if publications %}
     <div class="grille">
       {% for publication in publications %}
-      {% if publication.photo %}
-      <button class="tuile tuile-photo" type="button" data-publication="{{ publication.id }}"
-              aria-label="{{ publication.contenu or 'Publication' }}"><img src="{{ publication.photo }}" alt="" loading="lazy" decoding="async"></button>
-      {% elif publication.avec_photo %}
-      <button class="tuile tuile-photo" type="button" data-publication="{{ publication.id }}"
-              aria-label="{{ publication.contenu }}" style="background: {{ publication.couleur }}"><i class="ti ti-photo"></i></button>
-      {% else %}
-      <button class="tuile tuile-texte" type="button" data-publication="{{ publication.id }}"><span>{% if publication.anonyme %}<i class="ti ti-eye-off"></i> {% elif publication.type == "evenement" %}<i class="ti ti-calendar-event"></i> {% elif publication.type == "entraide" %}<i class="ti ti-heart-handshake"></i> {% endif %}{{ publication.contenu }}</span></button>
-      {% endif %}
+      {{ tuile(publication) }}
       {% endfor %}
     </div>
     {% else %}
@@ -111,7 +130,14 @@
 
   <section class="panneau" id="panneau-garde-robe" role="tabpanel" aria-labelledby="onglet-garde-robe" hidden>
     {% if vetements %}
-    <div class="grille-vetements" id="grille-vetements" data-vetements='{{ vetements|tojson }}'></div>
+    <div class="garde-robe-profil">
+      {{ armoire(categories, nombres_vetements, profil=True) }}
+      <div class="vetements-tete" id="vetements">
+        <h2 id="vetements-titre" aria-live="polite">Tous les vêtements</h2>
+        <button class="bouton-discret" id="tout-voir" type="button" hidden>Tout voir</button>
+      </div>
+      <div class="grille-vetements" id="grille-vetements" data-vetements='{{ vetements|tojson }}'></div>
+    </div>
     {% else %}
     <div class="etat-vide">
       <i class="ti ti-hanger"></i>
@@ -141,11 +167,19 @@
   <button class="fenetre-fermer" id="fermer-fenetre" type="button" aria-label="Fermer">&times;</button>
   <div id="contenu-fenetre"></div>
 </dialog>
+{% if depuis_rencontres %}
+<div class="choix-profil" id="choix-profil" data-identifiant="{{ identifiant }}" data-retour="{{ url_for('rencontres.page_rencontres') }}">
+  <button class="bouton-discret" type="button" data-choix="passer"><i class="ti ti-player-track-next"></i>Passer</button>
+  <button class="bouton-principal" type="button" data-choix="amie"><i class="ti ti-heart-handshake"></i>Devenir amies</button>
+</div>
+{% endif %}
 {% endblock %}
 
 {% block scripts %}
 <script src="{{ url_for('static', filename='js/menu.js') }}"></script>
 <script src="{{ url_for('static', filename='js/commentaires.js') }}"></script>
 <script src="{{ url_for('static', filename='js/publication.js') }}"></script>
+{% if vetements %}<script src="{{ url_for('static', filename='js/garde_robe.js') }}"></script>{% endif %}
+{% if depuis_rencontres %}<script src="{{ url_for('static', filename='js/amitie.js') }}"></script>{% endif %}
 <script src="{{ url_for('static', filename='js/profil.js') }}"></script>
 {% endblock %}

@@ -1,0 +1,952 @@
+/* ---------- La lumière derrière la pile ---------- */
+
+.ambiance {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+  -webkit-mask: radial-gradient(ellipse 60% 62% at 50% 46%, #000 25%, transparent);
+  mask: radial-gradient(ellipse 60% 62% at 50% 46%, #000 25%, transparent);
+}
+
+.page:has(.ambiance) .entete {
+  background: none;
+}
+
+body:has(.ambiance),
+.page:has(.ambiance) {
+  background: none;
+}
+
+.lueur {
+  position: absolute;
+  inset: -12%;
+  background: radial-gradient(circle at 50% 40%, var(--color-secondary), transparent 65%) center / cover;
+  filter: blur(70px) saturate(1.5);
+  opacity: 0.5;
+  animation: lueur-entree 900ms var(--doux);
+}
+
+@keyframes lueur-entree {
+  from {
+    opacity: 0;
+  }
+}
+
+/* ---------- La page ---------- */
+
+.rencontres {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  padding: 4px 16px 0;
+  overflow-x: clip;
+}
+
+.rencontres-liens {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  max-width: 100%;
+}
+
+.rencontres-liens .bouton-discret {
+  min-height: 38px;
+  padding: 6px 12px;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.rencontres-liens i {
+  color: var(--color-accent-light);
+  font-size: 17px;
+}
+
+.pile {
+  --avancee: 0;
+  position: relative;
+  width: min(100%, 420px);
+  height: clamp(360px, calc(100dvh - 322px), 660px);
+}
+
+/* ---------- Une carte : toujours sombre, pour lire le texte sur la photo ---------- */
+
+.carte-rencontre {
+  --rang: 0;
+  --recul: max(0, var(--rang) - var(--avancee));
+  --color-accent-light: #E8C268;
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: 30px;
+  background: linear-gradient(160deg, #6B35A0, #2A1240 70%);
+  box-shadow: 0 24px 50px -18px rgba(10, 2, 20, 0.7), inset 0 0 0 1px rgba(255, 255, 255, 0.2);
+  color: #FFFFFF;
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+  transform-origin: 50% 85%;
+}
+
+.carte-rencontre[inert] {
+  transform: translateY(calc(var(--recul) * 17px)) scale(calc(1 - var(--recul) * 0.055));
+  filter: brightness(calc(1 - var(--recul) * 0.12));
+}
+
+.carte-rencontre {
+  transition: transform var(--duree-lente) var(--ressort), filter var(--duree-lente) var(--doux);
+  cursor: grab;
+}
+
+.glisse .carte-rencontre {
+  transition: none;
+  cursor: grabbing;
+}
+
+.carte-rencontre.partie {
+  z-index: 5;
+  filter: none;
+  transition: none;
+  pointer-events: none;
+}
+
+.carte-photos,
+.carte-photos img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.carte-photos img {
+  object-fit: cover;
+  opacity: 0;
+  transition: opacity var(--duree) var(--doux);
+  -webkit-user-drag: none;
+}
+
+.carte-photos img.visible {
+  opacity: 1;
+  animation: carte-zoom 9s ease-out both;
+}
+
+@keyframes carte-zoom {
+  from {
+    scale: 1;
+  }
+  to {
+    scale: 1.09;
+  }
+}
+
+.carte-initiales {
+  position: absolute;
+  inset: 0 0 32%;
+  display: grid;
+  place-items: center;
+  font-family: var(--font-heading);
+  font-weight: var(--font-weight-bold);
+  font-size: 110px;
+  color: var(--color-accent-light);
+}
+
+.carte-reperes {
+  position: absolute;
+  top: 12px;
+  left: 16px;
+  right: 16px;
+  z-index: 2;
+  display: flex;
+  gap: 5px;
+}
+
+.carte-reperes[hidden] {
+  display: none;
+}
+
+.carte-reperes span {
+  flex: 1;
+  height: 4px;
+  border-radius: var(--radius-full);
+  background: rgba(255, 255, 255, 0.38);
+  box-shadow: 0 0 4px rgba(0, 0, 0, 0.25);
+  transition: background-color var(--duree) var(--doux);
+}
+
+.carte-reperes .passe {
+  background: #FFFFFF;
+}
+
+.carte-zone {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 50%;
+  border: 0;
+  background: none;
+  cursor: inherit;
+  touch-action: pan-y;
+}
+
+.carte-zone.avant {
+  left: 0;
+}
+
+.carte-zone.apres {
+  right: 0;
+}
+
+.carte-zone:active:not(:disabled) {
+  scale: 1;
+}
+
+.carte-zone:focus-visible {
+  outline-offset: -6px;
+  border-radius: 30px;
+}
+
+.carte-texte {
+  position: absolute;
+  inset: auto 0 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 90px 20px 18px;
+  background: linear-gradient(transparent, rgba(18, 5, 30, 0.72) 38%, rgba(18, 5, 30, 0.94));
+  pointer-events: none;
+}
+
+.carte-texte h2 {
+  font-family: var(--font-heading);
+  font-size: 32px;
+  line-height: 1.1;
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.4);
+}
+
+.carte-ecole {
+  margin-top: -4px;
+  color: #E6DAF1;
+}
+
+.carte-description {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: 15px;
+  line-height: 1.4;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+
+.carte-legende,
+.carte-signe {
+  padding: 5px 13px;
+  border-radius: var(--radius-full);
+  background: rgba(30, 10, 46, 0.72);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+}
+
+.carte-legende[hidden] {
+  display: none;
+}
+
+.carte-signe {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--color-accent-light);
+  color: #24103A;
+}
+
+.carte-communs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  list-style: none;
+}
+
+.carte-communs li {
+  padding: 4px 12px;
+  border: 1px solid rgba(232, 194, 104, 0.6);
+  border-radius: var(--radius-full);
+  background: rgba(232, 194, 104, 0.16);
+  color: #F6DDA0;
+  font-size: 13px;
+  font-weight: var(--font-weight-semibold);
+}
+
+.carte-liens {
+  display: flex;
+  gap: 8px;
+  width: 100%;
+  margin-top: 4px;
+}
+
+.carte-lien {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 42px;
+  padding: 0 6px;
+  border-radius: var(--radius-full);
+  background: rgba(255, 255, 255, 0.17);
+  font-size: 13px;
+  font-weight: var(--font-weight-bold);
+  text-decoration: none;
+  white-space: nowrap;
+  pointer-events: auto;
+  transition: background-color var(--duree-rapide) var(--doux);
+  -webkit-user-drag: none;
+}
+
+.carte-lien:hover {
+  background: rgba(255, 255, 255, 0.3);
+}
+
+.carte-lien i {
+  font-size: 17px;
+}
+
+/* ---------- Ce que dit la carte quand on la glisse ---------- */
+
+.tampon {
+  position: absolute;
+  top: 44px;
+  z-index: 3;
+  padding: 8px 18px;
+  border-radius: var(--radius-full);
+  font-family: var(--font-heading);
+  font-weight: var(--font-weight-bold);
+  font-size: 22px;
+  pointer-events: none;
+}
+
+.tampon.amie {
+  left: 20px;
+  background: var(--color-accent-light);
+  color: #24103A;
+  opacity: var(--amie, 0);
+  transform: rotate(-9deg) scale(calc(0.7 + var(--amie, 0) * 0.3));
+}
+
+.tampon.passer {
+  right: 20px;
+  background: rgba(245, 238, 248, 0.92);
+  color: #4A2A68;
+  opacity: var(--passer, 0);
+  transform: rotate(9deg) scale(calc(0.7 + var(--passer, 0) * 0.3));
+}
+
+/* ---------- Les boutons ---------- */
+
+.gestes {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 26px;
+}
+
+.gestes[hidden] {
+  display: none;
+}
+
+.geste {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 56px;
+  padding: 0 20px;
+  border: var(--border-width-thin) solid var(--verre-bord);
+  border-radius: var(--radius-full);
+  background: var(--verre-fond-fort);
+  font-weight: var(--font-weight-bold);
+  white-space: nowrap;
+}
+
+.geste i {
+  font-size: 22px;
+}
+
+.geste.petit {
+  width: 48px;
+  height: 48px;
+  padding: 0;
+}
+
+.geste:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.geste:hover:not(:disabled) {
+  background: var(--color-tertiary-light);
+}
+
+.geste.amie,
+.geste.amie:hover:not(:disabled) {
+  border-color: transparent;
+  background: linear-gradient(135deg, #F4DA95, #DDAE48);
+  box-shadow: 0 10px 28px -8px rgba(226, 180, 80, 0.7);
+  color: #24103A;
+}
+
+.geste.amie:hover i {
+  animation: battement 700ms var(--doux) infinite;
+}
+
+@keyframes battement {
+  50% {
+    scale: 1.2;
+  }
+}
+
+/* ---------- La fin de la pile ---------- */
+
+.pile-fin {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding: 20px;
+  text-align: center;
+  animation: apparition 500ms var(--doux) backwards;
+}
+
+.pile-fin h2,
+.fete h2 {
+  font-family: var(--font-heading);
+  font-size: 32px;
+  line-height: 1.15;
+}
+
+.pile-fin p {
+  max-width: 300px;
+  margin-bottom: 8px;
+}
+
+.pile-fin-icone {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 92px;
+  height: 92px;
+  margin-bottom: 26px;
+  border-radius: var(--radius-full);
+  background: var(--color-secondary);
+  color: #F2D38C;
+  font-size: 42px;
+}
+
+.pile-fin-icone::before,
+.pile-fin-icone::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 2px solid var(--color-line);
+  border-radius: inherit;
+  animation: onde-ronde 3s ease-out infinite;
+}
+
+.pile-fin-icone::after {
+  animation-delay: 1.5s;
+}
+
+@keyframes onde-ronde {
+  from {
+    opacity: 0.9;
+  }
+  to {
+    opacity: 0;
+    scale: 2.1;
+  }
+}
+
+@keyframes apparition {
+  from {
+    opacity: 0;
+    translate: 0 22px;
+  }
+}
+
+/* ---------- « Vous êtes amies ! » ---------- */
+
+.etincelle {
+  position: fixed;
+  z-index: var(--z-index-tooltip);
+  color: #F2CF7A;
+  pointer-events: none;
+}
+
+.etincelle:nth-of-type(3n) {
+  color: #C79BEA;
+}
+
+.fete {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  padding: 32px 20px;
+  border: 0;
+  background: radial-gradient(circle at 50% 28%, #6B35A0, #1E0B30 72%);
+  color: #FFFFFF;
+  overflow: hidden auto;
+  text-align: center;
+  --color-primary-light: rgba(255, 255, 255, 0.1);
+  --color-tertiary: rgba(255, 255, 255, 0.16);
+  --color-tertiary-light: rgba(255, 255, 255, 0.28);
+  --color-accent-light: #F2D38C;
+  --color-border: #E6DAF1;
+}
+
+.fete[open] {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+}
+
+.fete::before,
+.fete::after {
+  content: "";
+  flex: 1;
+}
+
+.fete-duo {
+  position: relative;
+  display: flex;
+  margin-bottom: 10px;
+}
+
+.fete-portrait {
+  display: grid;
+  place-items: center;
+  width: 128px;
+  height: 128px;
+  overflow: hidden;
+  border: 4px solid #F2D38C;
+  border-radius: var(--radius-full);
+  background: #4A2370;
+  color: #F2D38C;
+  font-family: var(--font-heading);
+  font-weight: var(--font-weight-bold);
+  font-size: 40px;
+}
+
+.fete-portrait img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.fete-portrait.moi {
+  margin-right: -20px;
+  animation: rejoindre-gauche 700ms var(--ressort) backwards;
+}
+
+.fete-portrait.elle {
+  animation: rejoindre-droite 700ms var(--ressort) backwards;
+}
+
+.fete-coeur {
+  position: absolute;
+  bottom: -14px;
+  left: calc(50% - 26px);
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border-radius: var(--radius-full);
+  background: #F2D38C;
+  color: #4A2370;
+  font-size: 28px;
+  animation: eclore 500ms var(--ressort) 480ms backwards;
+}
+
+.fete h2,
+.fete > p,
+.fete > .contacts-liste,
+.fete > .bouton-principal {
+  animation: apparition 500ms var(--doux) 620ms backwards;
+}
+
+.fete .contacts-liste {
+  max-width: 420px;
+  text-align: left;
+}
+
+.fete > .bouton-principal {
+  min-width: 200px;
+}
+
+@keyframes rejoindre-gauche {
+  from {
+    opacity: 0;
+    translate: -120px 0;
+    rotate: -30deg;
+  }
+}
+
+@keyframes rejoindre-droite {
+  from {
+    opacity: 0;
+    translate: 120px 0;
+    rotate: 30deg;
+  }
+}
+
+@keyframes eclore {
+  from {
+    opacity: 0;
+    scale: 0;
+  }
+}
+
+/* ---------- Mes photos ---------- */
+
+.mes-photos {
+  display: grid;
+  gap: 20px;
+  padding: 12px 16px 24px;
+}
+
+.mes-photos h1,
+.amies h1,
+.amies h2 {
+  font-family: var(--font-heading);
+  font-size: 30px;
+  line-height: 1.2;
+}
+
+.mes-photos header p {
+  margin-top: 8px;
+}
+
+.album {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+  list-style: none;
+}
+
+.album li {
+  position: relative;
+  aspect-ratio: 3 / 4;
+  overflow: hidden;
+  border-radius: 22px;
+  animation: apparition 480ms var(--doux) calc(var(--i) * 70ms) backwards;
+}
+
+.album img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.album-legende {
+  position: absolute;
+  inset: auto 0 0;
+  padding: 34px 14px 12px;
+  background: linear-gradient(transparent, rgba(18, 5, 30, 0.85));
+  color: #FFFFFF;
+  font-weight: var(--font-weight-semibold);
+  overflow-wrap: anywhere;
+}
+
+.album-retirer {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: rgba(18, 5, 30, 0.7);
+  color: #FFFFFF;
+  font-size: 20px;
+}
+
+.album-vide label {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  height: 100%;
+  padding: 12px;
+  border: 2px dashed var(--color-line);
+  border-radius: inherit;
+  background: var(--verre-fond);
+  text-align: center;
+  font-weight: var(--font-weight-semibold);
+  cursor: pointer;
+  transition: background-color var(--duree) var(--doux);
+}
+
+.album-vide label:hover {
+  background: var(--color-tertiary);
+}
+
+.album-vide label:focus-within {
+  outline: 2px solid var(--color-focus);
+  outline-offset: -4px;
+}
+
+.album-vide i {
+  font-size: 34px;
+  color: var(--color-accent-light);
+}
+
+.mes-photos form,
+.apercu-photo {
+  justify-self: center;
+}
+
+.mes-photos .bouton-principal {
+  min-width: 220px;
+}
+
+.apercu-photo {
+  display: block;
+  max-width: calc(100% - 24px);
+  max-height: 44vh;
+  margin: 0 auto 8px;
+  border-radius: 18px;
+}
+
+/* ---------- Mes amies ---------- */
+
+.amies {
+  display: grid;
+  justify-items: start;
+  gap: 26px;
+  padding: 8px 16px 24px;
+}
+
+.amies section {
+  display: grid;
+  gap: 12px;
+  width: 100%;
+}
+
+.amies h1,
+.amies h2 {
+  font-size: 25px;
+}
+
+.amie {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 14px;
+  padding: 16px;
+  border-radius: 24px;
+  background: var(--color-primary-light);
+  animation: apparition 480ms var(--doux) calc(var(--i) * 80ms) backwards;
+}
+
+.amie .avatar {
+  width: 60px;
+  height: 60px;
+  font-size: 20px;
+}
+
+.amie-texte small {
+  display: block;
+  color: var(--color-border);
+}
+
+.amie-actions,
+.amie .contacts-liste {
+  grid-column: 1 / -1;
+}
+
+.amie-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.amie .contact {
+  background: var(--color-tertiary);
+}
+
+.amie .contact button {
+  background: var(--color-tertiary-light);
+}
+
+.amies-vide,
+.amies .discret {
+  color: var(--color-border);
+}
+
+.amies .discret i {
+  margin-right: 6px;
+}
+
+/* ---------- Sur le profil : les photos et le choix ---------- */
+
+.galerie {
+  display: flex;
+  gap: 10px;
+  padding: 0 var(--spacing-5) var(--spacing-5);
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+  scrollbar-width: none;
+}
+
+.galerie figure,
+.galerie-ajouter {
+  position: relative;
+  flex: none;
+  width: 150px;
+  aspect-ratio: 3 / 4;
+  overflow: hidden;
+  border-radius: 20px;
+  scroll-snap-align: center;
+}
+
+.galerie img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.galerie figcaption {
+  position: absolute;
+  inset: auto 0 0;
+  padding: 30px 12px 10px;
+  background: linear-gradient(transparent, rgba(18, 5, 30, 0.85));
+  color: #FFFFFF;
+  font-size: 13px;
+  font-weight: var(--font-weight-semibold);
+}
+
+.galerie-ajouter {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 12px;
+  border: 2px dashed var(--color-line);
+  text-align: center;
+  text-decoration: none;
+  font-size: var(--font-size-sm);
+}
+
+.galerie-ajouter i {
+  font-size: 28px;
+  color: var(--color-accent-light);
+}
+
+.choix-profil {
+  position: fixed;
+  bottom: calc(88px + env(safe-area-inset-bottom));
+  left: 50%;
+  z-index: calc(var(--z-index-sticky) + 2);
+  display: flex;
+  gap: 8px;
+  padding: 8px;
+  border: var(--border-width-thin) solid var(--verre-bord);
+  border-radius: var(--radius-full);
+  background: var(--verre-fond-fort);
+  -webkit-backdrop-filter: var(--verre-flou);
+  backdrop-filter: var(--verre-flou);
+  box-shadow: var(--shadow-lg);
+  translate: -50% 0;
+  animation: choix-entree 500ms var(--ressort) 200ms backwards;
+}
+
+.choix-profil button {
+  min-height: 46px;
+  white-space: nowrap;
+}
+
+@keyframes choix-entree {
+  from {
+    opacity: 0;
+    translate: -50% 60px;
+  }
+}
+
+.depuis-rencontres {
+  padding-bottom: 90px;
+}
+
+@media (max-width: 480px) {
+  .rencontres-liens .bouton-discret {
+    font-size: 13px;
+  }
+
+  .rencontres-liens .bouton-discret > i {
+    display: none;
+  }
+
+  .gestes {
+    gap: 8px;
+  }
+
+  .geste {
+    padding: 0 16px;
+  }
+}
+
+@media (min-width: 900px) {
+  .ambiance {
+    left: var(--sidebar-width);
+  }
+
+  .rencontres {
+    padding: 0 28px 32px;
+  }
+
+  .pile {
+    height: clamp(400px, calc(100dvh - 236px), 680px);
+  }
+
+  .album {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+  }
+
+  .mes-photos,
+  .amies {
+    max-width: 730px;
+    margin: 0 auto;
+    padding: 8px 25px 48px;
+  }
+
+  .galerie {
+    padding-left: 0;
+    padding-right: 0;
+  }
+
+  .galerie figure,
+  .galerie-ajouter {
+    width: 180px;
+  }
+
+  .choix-profil {
+    bottom: 28px;
+    left: calc(50% + 130px);
+  }
+
+  .depuis-rencontres {
+    padding-bottom: 120px;
+  }
+}

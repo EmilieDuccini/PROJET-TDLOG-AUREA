@@ -9,7 +9,7 @@
 {% block contenu %}
 <main class="questionnaire" id="questionnaire" data-depart="{{ depart }}" data-seule="{{ 'oui' if seule else 'non' }}"
       data-premiere="{{ 'oui' if premiere_fois and not seule else 'non' }}" data-libres-max="{{ libres_max }}"
-      data-fin="{{ url_for('profil.page_profil') ~ '#interets' if seule else url_for('interets.page_rencontres') }}"
+      data-fin="{{ url_for('profil.page_profil') ~ '#interets' if seule else url_for('rencontres.page_rencontres') }}"
       data-accueil="{{ url_for('accueil.page_accueil') }}">
   <header class="questionnaire-tete">
     <button class="bouton-icone" id="precedent" type="button" aria-label="Question précédente"><i class="ti ti-arrow-left"></i></button>

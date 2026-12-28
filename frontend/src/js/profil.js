@@ -27,6 +27,46 @@ if (boutonFermer) {
   });
 }
 
+// Moyens de contact : ajouter, retirer (copier est dans commun.js)
+document.querySelectorAll("[data-supprimer-contact]").forEach((boutonRetirer) => {
+  boutonRetirer.addEventListener("click", () => {
+    confirmer("Retirer ce contact de ton profil ?", "Retirer", async () => {
+      try {
+        await appeler(`/api/contacts/${boutonRetirer.dataset.supprimerContact}`, { method: "DELETE" });
+        window.location.reload();
+      } catch (erreur) {
+        afficherMessage(erreur.message);
+      }
+    });
+  });
+});
+
+const boutonContact = document.getElementById("ajouter-contact");
+
+if (boutonContact) {
+  const types = JSON.parse(boutonContact.dataset.types);
+  boutonContact.addEventListener("click", () => ouvrirFeuille((corps) => {
+    corps.append(
+      creer("p", "feuille-titre", "Ajouter un moyen de contact"),
+      creer("p", "feuille-note", "Toutes les personnes inscrites pourront le voir et le copier.")
+    );
+    const choix = champFeuille(corps, "Où te joindre ?", "select", {});
+    choix.append(...types.map((type) => new Option(type.libelle, type.code)));
+    const valeur = champFeuille(corps, "Ton numéro, ton pseudo ou ton adresse", "input", {
+      type: "text", maxLength: Number(boutonContact.dataset.longueur), autocomplete: "off", autocapitalize: "none",
+    });
+    const montrerExemple = () => {
+      valeur.placeholder = types[choix.selectedIndex].exemple;
+    };
+    choix.addEventListener("change", montrerExemple);
+    montrerExemple();
+    validerFeuille(corps, "Ajouter", async () => {
+      await envoyerJson("/api/contacts", { type: choix.value, valeur: valeur.value });
+      window.location.reload();
+    });
+  }));
+}
+
 // Ouvrir une publication en entier depuis la grille
 const fenetre = document.getElementById("fenetre");
 const contenuFenetre = document.getElementById("contenu-fenetre");
@@ -150,9 +190,65 @@ if (boutonOptions) {
 const grilleVetements = document.getElementById("grille-vetements");
 
 if (grilleVetements) {
-  grilleVetements.append(...JSON.parse(grilleVetements.dataset.vetements).map(carteVetement));
+  const vetements = JSON.parse(grilleVetements.dataset.vetements);
+  const teteVetements = document.getElementById("vetements");
+  const titreVetements = document.getElementById("vetements-titre");
+  const toutVoir = document.getElementById("tout-voir");
+
+  const montrer = (categorie, libelle) => {
+    const choisis = vetements.filter((vetement) => !categorie || vetement.categorie === categorie);
+    grilleVetements.replaceChildren(...choisis.map(carteVetement));
+    titreVetements.textContent = libelle;
+    toutVoir.hidden = !categorie;
+  };
+
+  document.querySelectorAll("#armoire .piece, #legende-armoire").forEach((lien) => {
+    lien.addEventListener("click", (evenement) => {
+      evenement.preventDefault();
+      const piece = lien.classList.contains("piece") ? lien : document.querySelector(".piece.choisie");
+      if (piece) {
+        montrer(piece.dataset.categorie, piece.dataset.libelle);
+        teteVetements.scrollIntoView({ behavior: "smooth", block: "center" });
+      }
+    });
+  });
+  toutVoir.addEventListener("click", () => montrer(null, "Tous les vêtements"));
+  montrer(null, "Tous les vêtements");
 }
 
-if (window.location.hash === "#interets") {
-  afficher("panneau-interets");
+if (["#garde-robe", "#interets"].includes(window.location.hash)) {
+  afficher(`panneau-${window.location.hash.slice(1)}`);
+  document.querySelector(".onglets").scrollIntoView();
+}
+
+// Profil ouvert depuis Rencontres : on peut choisir sans revenir à la pile
+const choixProfil = document.getElementById("choix-profil");
+
+if (choixProfil) {
+  const { identifiant, retour } = choixProfil.dataset;
+  const boutonsChoix = choixProfil.querySelectorAll("button");
+  boutonsChoix.forEach((boutonChoix) => {
+    boutonChoix.addEventListener("click", async () => {
+      boutonsChoix.forEach((autre) => {
+        autre.disabled = true;
+      });
+      try {
+        const reponse = await envoyerChoix(identifiant, boutonChoix.dataset.choix);
+        if (reponse.amies) {
+          await feterAmitie(reponse);
+        } else if (boutonChoix.dataset.choix === "amie") {
+          const cadre = boutonChoix.getBoundingClientRect();
+          etincelles(document.body, cadre.left + cadre.width / 2, cadre.top);
+          afficherMessage("C'est envoyé. Elle saura que tu aimerais devenir son amie.");
+          await new Promise((suite) => window.setTimeout(suite, 1300));
+        }
+        window.location.href = retour;
+      } catch (erreur) {
+        afficherMessage(erreur.message);
+        boutonsChoix.forEach((autre) => {
+          autre.disabled = false;
+        });
+      }
+    });
+  });
 }

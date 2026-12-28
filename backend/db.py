@@ -43,6 +43,7 @@ def init_db():
     ajouter_colonne_si_absente(connexion, "utilisatrice", "photo", "TEXT")
     ajouter_colonne_si_absente(connexion, "utilisatrice", "telephone", "TEXT")
     ajouter_colonne_si_absente(connexion, "utilisatrice", "officielle", "INTEGER NOT NULL DEFAULT 0")
+    ajouter_colonne_si_absente(connexion, "utilisatrice", "photos_proposees", "INTEGER NOT NULL DEFAULT 0")
     ajouter_colonne_si_absente(connexion, "post", "photo", "TEXT")
     ajouter_colonne_si_absente(connexion, "post", "type", "TEXT NOT NULL DEFAULT 'classique'")
     ajouter_colonne_si_absente(connexion, "post", "anonyme", "INTEGER NOT NULL DEFAULT 0")

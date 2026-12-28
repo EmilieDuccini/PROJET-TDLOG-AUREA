@@ -6,7 +6,7 @@
 <header class="entete">
   <button class="bouton-rond" id="burger" type="button" aria-label="Ouvrir le menu">
     <i class="ti ti-menu-2"></i>
-    {% if nouvelles_garde_robe or nouvelles_entraide %}<span class="point"></span>{% endif %}
+    {% if nouvelles_garde_robe or nouvelles_entraide or nouvelles_rencontres %}<span class="point"></span>{% endif %}
   </button>
   <a class="logo" href="{{ url_for('accueil.page_accueil') }}">AURÉA</a>
   <a class="bouton-rond" href="{{ url_for('recherche.page_recherche') }}" aria-label="Rechercher">
@@ -39,8 +39,9 @@
       <i class="ti ti-heart-handshake"></i>Entraide
       {% if nouvelles_entraide %}<span class="pastille">{{ nouvelles_entraide }}</span>{% endif %}
     </a>
-    <a class="lien-menu {{ 'actif' if page_active == 'rencontres' }}" href="{{ url_for('interets.page_rencontres') }}">
+    <a class="lien-menu {{ 'actif' if page_active == 'rencontres' }}" href="{{ url_for('rencontres.page_rencontres') }}">
       <i class="ti ti-users"></i>Rencontres
+      {% if nouvelles_rencontres %}<span class="pastille">{{ nouvelles_rencontres }}</span>{% endif %}
     </a>
     <div class="menu-bas">
       <label class="lien-menu petit bascule-theme">

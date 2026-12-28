@@ -1,0 +1,17 @@
+{# Liste des moyens de contact, avec un bouton pour copier (le clic est géré dans commun.js). #}
+{% macro liste_contacts(contacts, modifiable=False) %}
+<ul class="contacts-liste">
+  {% for contact in contacts %}
+  <li class="contact">
+    <i class="ti ti-{{ contact.icone }}"></i>
+    <span class="contact-texte"><small>{{ contact.libelle }}</small><b>{{ contact.valeur }}</b></span>
+    <button class="contact-copier" type="button" data-copier="{{ contact.valeur }}"
+            aria-label="Copier : {{ contact.libelle }}"><i class="ti ti-copy"></i><span>Copier</span></button>
+    {% if modifiable and contact.id %}
+    <button class="contact-retirer" type="button" data-supprimer-contact="{{ contact.id }}"
+            aria-label="Retirer : {{ contact.libelle }}"><i class="ti ti-trash"></i></button>
+    {% endif %}
+  </li>
+  {% endfor %}
+</ul>
+{% endmacro %}

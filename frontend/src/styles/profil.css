@@ -42,22 +42,15 @@
   overflow-wrap: anywhere;
 }
 
-.profil-email {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  margin-top: 6px;
-  font-size: var(--font-size-sm);
+.contacts {
+  display: grid;
+  justify-items: start;
+  gap: 10px;
+  padding: 0 var(--spacing-5) var(--spacing-5);
+}
+
+.contacts > small {
   color: var(--color-border);
-}
-
-.profil-email span {
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-
-.profil-email i {
-  flex: none;
 }
 
 .profil-infos {
@@ -243,6 +236,7 @@
 }
 
 .tuile {
+  position: relative;
   width: 100%;
   min-width: 0;
   border: 0;
@@ -285,21 +279,170 @@
   opacity: 0.7;
 }
 
+/* Texte : présenté comme une citation */
 .tuile-texte {
   display: flex;
-  align-items: flex-start;
-  text-align: left;
-  padding: 8px;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px;
   background: var(--color-primary-light);
+  text-align: left;
+}
+
+.tuile-texte > i {
+  flex: none;
+  font-size: 16px;
+  line-height: 1;
+  color: var(--color-link);
+}
+
+/* L'icône dessine des guillemets fermants : on la retourne pour ouvrir */
+.tuile-texte .ouvrant {
+  align-self: flex-start;
+  rotate: 180deg;
+}
+
+.tuile-texte .fermant {
+  align-self: flex-end;
+}
+
+.tuile-citation {
+  flex: none;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+  overflow-wrap: anywhere;
   font-size: 12px;
   line-height: 1.35;
 }
 
-.tuile-texte span {
+/* Événement et entraide : une petite carte, le titre en bas */
+.tuile-carte {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  padding: 10px;
+  text-align: left;
+}
+
+.tuile-evenement {
+  background: var(--color-tertiary);
+}
+
+.tuile-evenement.officiel {
+  background: linear-gradient(135deg, var(--color-secondary), var(--color-tertiary) 85%);
+}
+
+.tuile-entraide {
+  border: var(--border-width-medium) solid var(--color-accent);
+  background: transparent;
+}
+
+.tuile-date {
+  padding: 2px 8px;
+  border-radius: var(--radius-sm);
+  background: var(--color-primary);
+  font-size: 11px;
+}
+
+.tuile-date b {
+  font-family: var(--font-heading);
+  font-size: 18px;
+  color: var(--color-accent-light);
+}
+
+.tuile-genre {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  font-weight: var(--font-weight-bold);
+  color: var(--color-accent-light);
+}
+
+.tuile-titre {
   display: -webkit-box;
   -webkit-box-orient: vertical;
-  -webkit-line-clamp: 6;
+  -webkit-line-clamp: 2;
   overflow: hidden;
+  overflow-wrap: anywhere;
+  margin-top: auto;
+  font-family: var(--font-heading);
+  font-size: 13px;
+  line-height: 1.25;
+}
+
+.tuile-detail {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+  font-size: 11px;
+}
+
+.tuile-detail i {
+  flex-shrink: 0;
+  color: var(--color-accent-light);
+}
+
+.tuile-detail span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+[data-theme="lilas"] .tuile-evenement.officiel {
+  --color-primary: #2A1240;
+  --color-accent-light: #F2D38C;
+  background: linear-gradient(135deg, var(--color-secondary), var(--color-secondary-light));
+  color: #FFFFFF;
+}
+
+[data-theme="lilas"] .tuile-photo > i {
+  color: #FFFFFF;
+}
+
+/* Avec une photo : elle passe derrière, assombrie pour garder le texte lisible */
+.tuile-carte.avec-photo {
+  --color-accent-light: #E8C268;
+  isolation: isolate;
+  color: #FFFFFF;
+}
+
+.tuile-carte.avec-photo::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: rgba(24, 10, 36, 0.62);
+}
+
+.tuile-carte.avec-photo img {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.tuile-carte.avec-photo .tuile-date {
+  background: #180A24;
+}
+
+.tuile-anonyme {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: var(--radius-full);
+  background: var(--color-primary);
+  font-size: 14px;
 }
 
 .etat-vide {
@@ -347,6 +490,7 @@
     font-size: 36px;
   }
 
+  .contacts,
   .profil-infos {
     padding-left: 0;
     padding-right: 0;
@@ -360,6 +504,35 @@
   .grille {
     gap: 10px;
     padding: 10px 0 0;
+  }
+
+  .tuile-texte,
+  .tuile-carte {
+    padding: 16px;
+  }
+
+  .tuile-texte > i {
+    font-size: 24px;
+  }
+
+  .tuile-citation {
+    -webkit-line-clamp: 5;
+    font-size: 15px;
+  }
+
+  .tuile-titre {
+    -webkit-line-clamp: 3;
+    font-size: 18px;
+  }
+
+  .tuile-date b {
+    font-size: 26px;
+  }
+
+  .tuile-date,
+  .tuile-genre,
+  .tuile-detail {
+    font-size: 13px;
   }
 }
 

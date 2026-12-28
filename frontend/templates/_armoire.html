@@ -1,0 +1,50 @@
+{# L'armoire dessinée, commune à la page Garde-robe et aux profils.
+   Page Garde-robe : tous les types de vêtements, chacun ouvre la vitrine.
+   Profil : seulement les types que la personne possède, chacun filtre la liste en dessous. #}
+{% macro piece(categories, nombres, code, hauteur, rang, profil) %}
+      <a class="piece piece-{{ code }}" href="{{ '#vetements' if profil else url_for('garde_robe.page_vitrine', categorie=code) }}" aria-label="{{ categories[code] }}"
+         data-categorie="{{ code }}" data-libelle="{{ categories[code] }}" data-nombre="{{ nombres.get(code, 0) }} pièce{{ 's' if nombres.get(code, 0) > 1 }}" style="--i: {{ rang }}">
+        <svg viewBox="0 0 120 {{ hauteur }}" aria-hidden="true"><use href="{{ url_for('static', filename='assets/vetements.svg') }}#{{ code }}"></use></svg>
+      </a>
+{% endmacro %}
+
+{% macro armoire(categories, nombres, profil=False) %}
+{% set haut = ["chapeau", "sac", "accessoire"] %}
+{% set penderie = ["chemise", "tshirt", "pull", "veste", "manteau", "robe", "robe_gala", "jupe", "pantalon", "costume"] %}
+{% set bas = ["chaussures", "sport"] %}
+{% if profil %}
+{% set haut = haut|select("in", nombres)|list %}
+{% set penderie = penderie|select("in", nombres)|list %}
+{% set bas = bas|select("in", nombres)|list %}
+{% endif %}
+  <div class="armoire" id="armoire">
+    <div class="corniche"></div>
+    <div class="caisson">
+      <div class="interieur">
+        <div class="etagere">
+          {% for code in haut %}{{ piece(categories, nombres, code, 92, loop.index0, profil) }}{% endfor %}
+        </div>
+        <div class="penderie">
+          {% for tringle in penderie|batch(5) %}
+          {% set debut = loop.index0 * 5 %}
+          <div class="tringle">
+            {% for code in tringle %}{{ piece(categories, nombres, code, 200, debut + loop.index0, profil) }}{% endfor %}
+          </div>
+          {% else %}
+          <div class="tringle"></div>
+          {% endfor %}
+        </div>
+        <div class="etagere bas">
+          {% for code in bas %}{{ piece(categories, nombres, code, 92, loop.index0, profil) }}{% endfor %}
+        </div>
+      </div>
+      <div class="porte gauche"><span class="poignee"></span></div>
+      <div class="porte droite"><span class="poignee"></span></div>
+    </div>
+    <div class="pieds"></div>
+  </div>
+
+  <a class="legende-armoire" id="legende-armoire" href="{{ '#vetements' if profil else url_for('garde_robe.page_vitrine') }}">
+    <b></b><span></span><i class="ti ti-arrow-{{ 'down' if profil else 'right' }}"></i>
+  </a>
+{% endmacro %}

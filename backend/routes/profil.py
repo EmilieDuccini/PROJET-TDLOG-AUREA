@@ -1,3 +1,5 @@
+from collections import Counter
+from datetime import datetime
 from pathlib import Path
 from uuid import uuid4
 
@@ -6,7 +8,8 @@ from flask import (
     send_from_directory, session, url_for,
 )
 
-from modeles import interet, moderation, post, utilisatrice, vetement
+from modeles import contact, interet, moderation, photo_profil, post, utilisatrice, vetement
+from routes.contacts import LONGUEUR_CONTACT, contacts_du_profil
 from routes.garde_robe import vers_json as vetement_json
 from routes.interets import resume
 from routes.outils import adresse_photo, couleur_sure, initiales, telephone_valide
@@ -16,6 +19,15 @@ bp = Blueprint("profil", __name__)
 LONGUEUR_DESCRIPTION = 300
 PROMO_MIN, PROMO_MAX = 1950, 2050
 DEBUT_JPEG = b"\xff\xd8\xff"
+MOIS = ("janv.", "févr.", "mars", "avril", "mai", "juin",
+        "juil.", "août", "sept.", "oct.", "nov.", "déc.")
+
+
+def date_courte(texte):
+    if not texte:
+        return None
+    quand = datetime.strptime(texte, "%Y-%m-%d %H:%M")
+    return {"jour": quand.day, "mois": MOIS[quand.month - 1]}
 
 
 def afficher_profil(compte, est_moi):
@@ -28,8 +40,18 @@ def afficher_profil(compte, est_moi):
             "contenu": ligne["titre"] or ligne["contenu"],
             "type": ligne["type"],
             "anonyme": bool(ligne["anonyme"]),
+            "lieu": ligne["lieu"],
+            "date": date_courte(ligne["date_evenement"]),
+            "officiel": bool(ligne["officiel"]),
+            "resolue": bool(ligne["resolue"]),
         }
         for ligne in post.lister_par_auteur(compte["id"], avec_anonymes=est_moi)
+    ]
+    vetements = [
+        vetement_json(ligne)
+        for ligne in vetement.lister(
+            session["utilisatrice_id"], proprietaire_id=compte["id"], limite=100
+        )
     ]
     ecole = compte["ecole"]
     if compte["promo"]:
@@ -43,7 +65,9 @@ def afficher_profil(compte, est_moi):
             and moderation.est_en_sourdine(session["utilisatrice_id"], compte["id"])
         ),
         nom=compte["nom"],
-        email=compte["email"],
+        contacts=contacts_du_profil(compte),
+        types_contact=[{"code": code, **infos} for code, infos in contact.TYPES.items()],
+        longueur_contact=LONGUEUR_CONTACT,
         ecole=ecole,
         promo=compte["promo"],
         promo_min=PROMO_MIN,
@@ -52,18 +76,22 @@ def afficher_profil(compte, est_moi):
         description=compte["description"],
         longueur_max=LONGUEUR_DESCRIPTION,
         initiales=initiales(compte["nom"]),
+        depuis_rencontres=(
+            not est_moi and not compte["officielle"] and request.args.get("depuis") == "rencontres"
+        ),
+        photos=[
+            {"adresse": adresse_photo(ligne["fichier"]), "legende": ligne["legende"]}
+            for ligne in photo_profil.lister(compte["id"])
+        ],
         publications=publications,
         nb_publications=len(publications),
         interets=resume(interet.lister_gouts(
             compte["id"], None if est_moi else session["utilisatrice_id"]
         )),
         telephone=compte["telephone"] if est_moi else None,
-        vetements=[
-            vetement_json(ligne)
-            for ligne in vetement.lister(
-                session["utilisatrice_id"], proprietaire_id=compte["id"], limite=100
-            )
-        ],
+        vetements=vetements,
+        categories=vetement.CATEGORIES,
+        nombres_vetements=Counter(v["categorie"] for v in vetements),
     )
 
 

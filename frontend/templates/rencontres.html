@@ -1,28 +1,40 @@
 {% extends "base.html" %}
-{% from "_interets.html" import liste with context %}
 
 {% block titre %}Rencontres · AURÉA{% endblock %}
 
 {% block styles %}
 <link rel="stylesheet" href="{{ url_for('static', filename='styles/navigation.css') }}">
-<link rel="stylesheet" href="{{ url_for('static', filename='styles/interets.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='styles/rencontres.css') }}">
 {% endblock %}
 
 {% block contenu %}
 {% set page_active = "rencontres" %}
 {% include "_navigation.html" %}
 
+<div class="ambiance" id="ambiance" aria-hidden="true"></div>
+
 <main class="rencontres">
-  <h1>Rencontres</h1>
-  <p>Les cartes pour découvrir les autres filles arrivent bientôt. Tes réponses serviront à te proposer celles qui te ressemblent.</p>
-  <p><a class="bouton-principal" href="{{ url_for('interets.page_questions') }}">
-    {{ "Continuer mes réponses" if restantes else "Modifier mes réponses" }}</a></p>
-  {% if interets %}
-  {{ liste(interets, True) }}
-  {% endif %}
+  <h1 class="visuel-cache">Rencontres</h1>
+  <nav class="rencontres-liens" aria-label="Rencontres">
+    <a class="bouton-discret" href="{{ url_for('rencontres.page_amies') }}"><i class="ti ti-heart-handshake"></i>Mes amies{% if nouvelles_rencontres %}<span class="pastille">{{ nouvelles_rencontres }}</span>{% endif %}</a>
+    <a class="bouton-discret" href="{{ url_for('rencontres.page_photos') }}"><i class="ti ti-camera"></i>Mes photos</a>
+    <a class="bouton-discret" href="{{ url_for('interets.page_questions') }}" title="{{ 'Continuer mes réponses' if questions_restantes else 'Modifier mes réponses' }}"><i class="ti ti-sparkles"></i>Mes goûts{% if questions_restantes %}<span class="pastille">{{ questions_restantes }}</span>{% endif %}</a>
+  </nav>
+
+  <section class="pile" id="pile" aria-label="Profils à découvrir"></section>
+  <p class="visuel-cache" id="annonce" aria-live="polite"></p>
+
+  <div class="gestes" id="gestes">
+    <button class="geste petit" id="geste-annuler" type="button" aria-label="Revenir au profil précédent" title="Revenir" disabled><i class="ti ti-arrow-back-up"></i></button>
+    <button class="geste" id="geste-passer" type="button" title="Flèche gauche"><i class="ti ti-player-track-next"></i><span>Passer</span></button>
+    <button class="geste amie" id="geste-amie" type="button" title="Flèche droite"><i class="ti ti-heart-handshake"></i><span>Devenir amies</span></button>
+  </div>
 </main>
 {% endblock %}
 
 {% block scripts %}
+<script id="donnees-pile" type="application/json">{{ pile|tojson }}</script>
 <script src="{{ url_for('static', filename='js/menu.js') }}"></script>
+<script src="{{ url_for('static', filename='js/amitie.js') }}"></script>
+<script src="{{ url_for('static', filename='js/rencontres.js') }}"></script>
 {% endblock %}
