@@ -3,7 +3,7 @@ import re
 from flask import url_for
 
 COULEUR_VALIDE = re.compile(r"^#[0-9A-Fa-f]{6}$")
-COULEUR_PAR_DEFAUT = "#6A1F5B"
+COULEUR_PAR_DEFAUT = "#5E2D84"
 
 
 def initiales(nom):

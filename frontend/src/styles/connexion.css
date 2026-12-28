@@ -58,13 +58,13 @@
   padding: 0 6px 0 14px;
   border-radius: var(--radius-lg);
   background: var(--color-primary-light);
-  border: var(--border-width-thin) solid var(--color-secondary);
+  border: var(--border-width-thin) solid var(--color-line);
   transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
 }
 
 .saisie:focus-within {
   border-color: var(--color-accent-light);
-  box-shadow: 0 0 0 3px rgba(120, 150, 129, 0.25);
+  box-shadow: 0 0 0 3px rgba(201, 162, 75, 0.25);
 }
 
 .saisie.erreur {
@@ -132,7 +132,7 @@
   border: 0;
   background: none;
   font-size: var(--font-size-sm);
-  color: var(--color-accent-light);
+  color: var(--color-link);
 }
 
 .bouton {
@@ -171,7 +171,7 @@
 
 .pied a {
   margin-left: var(--spacing-1);
-  color: var(--color-accent-light);
+  color: var(--color-link);
   text-decoration: none;
 }
 
@@ -191,7 +191,7 @@
     min-height: 0;
     padding: 48px 48px 36px;
     background: var(--color-primary-light);
-    border: var(--border-width-thin) solid var(--color-secondary);
+    border: var(--border-width-thin) solid var(--color-line);
     border-radius: var(--radius-lg);
   }
 

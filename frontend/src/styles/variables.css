@@ -12,40 +12,42 @@
 :root {
 
   /* Couleurs principales */
-  --color-primary: #3B0F2F;       /* Prune profond */
-  --color-secondary: #6A1F5B;     /* Prune violet */
-  --color-tertiary: #1F3A2C;      /* Vert forêt */
-  --color-accent: #4F7A5A;        /* Vert sauge */
-  --color-background: #EFE9E2;    /* Beige crème */
+  --color-primary: #0D0B0E;       /* Noir : fond des pages */
+  --color-secondary: #5E2D84;     /* Violet : boutons, menu actif, avatars */
+  --color-tertiary: #2B2530;      /* Gris violacé */
+  --color-accent: #C9A24B;        /* Doré : détails */
+  --color-background: #FAFAFA;    /* Blanc : texte */
 
   /* Variations et nuances */
-  --color-primary-light: #552344;
-  --color-secondary-light: #8A477B;
-  --color-tertiary-light: #355542;
-  --color-accent-light: #789681;
-  --color-background-light: #F8F5F1;
-  --color-background-dark: #E3D9CF;
+  --color-primary-light: #1D1920;     /* Noir clair : cartes et champs */
+  --color-secondary-light: #7A45A3;
+  --color-tertiary-light: #3B3342;
+  --color-accent-light: #E2C377;      /* Doré clair : logo, icônes */
+  --color-background-light: #FFFFFF;
+  --color-background-dark: #E6E2E8;
+  --color-line: #8A7038;              /* Doré : contours */
+  --color-link: #BE95E0;              /* Violet clair : liens, lisible sur le noir */
 
   /* Couleurs fonctionnelles */
-  --color-text: #1F3A2C;
-  --color-text-light: #6B625D;
-  --color-text-inverse: #EFE9E2;
+  --color-text: #0D0B0E;
+  --color-text-light: #5F5866;
+  --color-text-inverse: #FAFAFA;
 
-  --color-border: #D8CCC2;
-  --color-border-dark: #B9A79A;
+  --color-border: #C9C4CC;        /* Texte secondaire */
+  --color-border-dark: #948D99;
 
-  --color-success: #4F7A5A;
+  --color-success: #5FA777;
   --color-error: #A33B48;
   --color-warning: #C58B45;
 
   /* Couleurs des interactions */
-  --color-hover: #6A1F5B;
-  --color-active: #3B0F2F;
-  --color-focus: #789681;
+  --color-hover: #E2C377;
+  --color-active: #C9A24B;
+  --color-focus: #E2C377;
 
   /* Overlay */
-  --color-overlay: rgba(31, 58, 44, 0.55);
-  --color-overlay-dark: rgba(59, 15, 47, 0.65);
+  --color-overlay: rgba(0, 0, 0, 0.55);
+  --color-overlay-dark: rgba(0, 0, 0, 0.72);
 }
 
 
@@ -133,13 +135,13 @@
 
 :root {
 
-  --shadow-sm: 0 2px 6px rgba(31, 58, 44, 0.08);
-  --shadow-md: 0 4px 12px rgba(31, 58, 44, 0.12);
-  --shadow-lg: 0 8px 24px rgba(59, 15, 47, 0.15);
-  --shadow-xl: 0 12px 32px rgba(59, 15, 47, 0.20);
+  --shadow-sm: 0 2px 6px rgba(0, 0, 0, 0.08);
+  --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.12);
+  --shadow-lg: 0 8px 24px rgba(0, 0, 0, 0.15);
+  --shadow-xl: 0 12px 32px rgba(0, 0, 0, 0.20);
 
-  --shadow-card: 0 4px 16px rgba(31, 58, 44, 0.08);
-  --shadow-button: 0 4px 10px rgba(106, 31, 91, 0.20);
+  --shadow-card: 0 4px 16px rgba(0, 0, 0, 0.08);
+  --shadow-button: 0 4px 10px rgba(201, 162, 75, 0.20);
 }
 
 

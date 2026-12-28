@@ -22,7 +22,7 @@
   width: 40px;
   height: 40px;
   padding: 0;
-  border: var(--border-width-thin) solid var(--color-secondary);
+  border: var(--border-width-thin) solid var(--color-line);
   border-radius: var(--radius-full);
   background: transparent;
   font-size: 20px;

@@ -19,9 +19,9 @@
       <i class="ti ti-user"></i>Mon profil
     </a>
     <button class="lien-menu" type="button"><i class="ti ti-users"></i>Rencontres</button>
+    <button class="lien-menu" type="button"><i class="ti ti-heart-handshake"></i>Entraide</button>
+    <button class="lien-menu" type="button"><i class="ti ti-calendar-event"></i>Événements</button>
     <div class="menu-bas">
-      <button class="lien-menu petit" type="button"><i class="ti ti-heart-handshake"></i>Entraide</button>
-      <button class="lien-menu petit" type="button"><i class="ti ti-calendar-event"></i>Événements</button>
       <a class="lien-menu petit {{ 'actif' if page_active == 'contact' }}" href="{{ url_for('contact.page_contact') }}"><i class="ti ti-mail"></i>Nous contacter</a>
       <a class="lien-menu petit" href="{{ url_for('auth.deconnexion') }}"><i class="ti ti-logout"></i>Se déconnecter</a>
     </div>

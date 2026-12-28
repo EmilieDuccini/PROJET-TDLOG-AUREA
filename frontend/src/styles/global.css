@@ -7,7 +7,7 @@
 }
 
 :root {
-  --color-placeholder: #B39FAA;
+  --color-placeholder: #9C94A2;
   --color-error-light: #E07A8A;
   --page-width: 430px;
 }
@@ -54,7 +54,7 @@ a {
   font-family: var(--font-heading);
   font-weight: var(--font-weight-bold);
   letter-spacing: 0.14em;
-  color: var(--color-background);
+  color: var(--color-accent-light);
 }
 
 @media (min-width: 900px) {

@@ -45,7 +45,7 @@ LEGENDES = [
     "Pique-nique de l'équipe",
 ]
 
-COULEURS = ["#8A477B", "#789681", "#6A1F5B", "#4F7A5A", "#355542"]
+COULEURS = ["#5E2D84", "#A8863A", "#3D1F57", "#8C6D2A", "#3B3342"]
 
 NOMBRE_POSTS = 60
 
