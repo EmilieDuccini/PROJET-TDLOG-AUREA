@@ -21,8 +21,7 @@ def contacts_du_profil(compte, est_proche):
     Sans contact choisi, on affiche l'adresse email du compte.
     """
     lignes = contact.lister(compte["id"]) or [{
-        "id": None, "type": "email", "valeur": compte["email"],
-        "visibilite": visibilite.AMIES if compte["prive"] else visibilite.TOUTES,
+        "id": None, "type": "email", "valeur": compte["email"], "visibilite": visibilite.TOUTES,
     }]
     return [
         {

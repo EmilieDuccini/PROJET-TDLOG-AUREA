@@ -32,27 +32,33 @@ def date_courte(texte):
     return {"jour": quand.day, "mois": MOIS[quand.month - 1]}
 
 
+def vers_tuile(ligne):
+    return {
+        "id": ligne["id"],
+        "avec_photo": bool(ligne["avec_photo"]),
+        "photo": adresse_photo(ligne["photo"]),
+        "couleur": couleur_sure(ligne["couleur_photo"]),
+        "contenu": ligne["titre"] or ligne["contenu"],
+        "type": ligne["type"],
+        "anonyme": bool(ligne["anonyme"]),
+        "reservee": bool(ligne["reservee"]),
+        "lieu": ligne["lieu"],
+        "date": date_courte(ligne["date_evenement"]),
+        "officiel": bool(ligne["officiel"]),
+        "resolue": bool(ligne["resolue"]),
+    }
+
+
 def afficher_profil(compte, est_moi):
     moi = session["utilisatrice_id"]
     lien_amitie = None if est_moi else amitie.etat(moi, compte["id"])
     est_proche = est_moi or lien_amitie == "amies"
     publications = [
-        {
-            "id": ligne["id"],
-            "avec_photo": bool(ligne["avec_photo"]),
-            "photo": adresse_photo(ligne["photo"]),
-            "couleur": couleur_sure(ligne["couleur_photo"]),
-            "contenu": ligne["titre"] or ligne["contenu"],
-            "type": ligne["type"],
-            "anonyme": bool(ligne["anonyme"]),
-            "reservee": bool(ligne["reservee"]),
-            "lieu": ligne["lieu"],
-            "date": date_courte(ligne["date_evenement"]),
-            "officiel": bool(ligne["officiel"]),
-            "resolue": bool(ligne["resolue"]),
-        }
+        vers_tuile(ligne)
         for ligne in post.lister_par_auteur(compte["id"], moi, avec_anonymes=est_moi)
     ]
+    # Personnelles : sur le profil d'une autre, elles ne sont même pas envoyées au navigateur.
+    enregistrees = [vers_tuile(ligne) for ligne in post.lister_enregistrees(moi)] if est_moi else []
     vetements = [
         vetement_json(ligne)
         for ligne in vetement.lister(
@@ -73,9 +79,7 @@ def afficher_profil(compte, est_moi):
         nom=compte["nom"],
         prenom=compte["nom"].split()[0],
         officielle=bool(compte["officielle"]),
-        prive=bool(compte["prive"]),
         amitie=lien_amitie,
-        cache_aux_autres=bool(compte["prive"]) and not est_proche,
         contacts=contacts_du_profil(compte, est_proche),
         types_contact=[
             {"code": code, "visibilite": contact.visibilite_par_defaut(code), **infos}
@@ -100,6 +104,7 @@ def afficher_profil(compte, est_moi):
         ],
         publications=publications,
         nb_publications=len(publications),
+        enregistrees=enregistrees,
         interets=resume(interet.lister_gouts(
             compte["id"], None if est_moi else session["utilisatrice_id"]
         )),
@@ -160,21 +165,6 @@ def modifier_profil():
         compte["id"], description[:LONGUEUR_DESCRIPTION] or None, promo, telephone or None
     )
     return redirect(url_for("profil.page_profil"))
-
-
-@bp.put("/api/profil/confidentialite")
-def changer_confidentialite():
-    compte = compte_connecte()
-    if compte is None:
-        return jsonify({"erreur": "non connectee"}), 401
-    donnees = request.get_json(silent=True)
-    prive = donnees.get("prive") if isinstance(donnees, dict) else None
-    if not isinstance(prive, bool):
-        return jsonify({"erreur": "Choix inconnu."}), 400
-    if compte["officielle"]:
-        return jsonify({"erreur": "Un compte officiel est toujours public."}), 400
-    utilisatrice.rendre_prive(compte["id"], prive)
-    return jsonify({"prive": prive})
 
 
 def effacer_fichier(nom_fichier):

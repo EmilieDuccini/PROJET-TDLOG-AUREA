@@ -50,18 +50,10 @@ def modifier_photo(identifiant, photo):
     connexion.commit()
 
 
-def rendre_prive(identifiant, prive):
-    connexion = get_db()
-    connexion.execute(
-        "UPDATE utilisatrice SET prive = ? WHERE id = ? AND officielle = 0", (int(prive), identifiant)
-    )
-    connexion.commit()
-
-
 def officialiser(email):
     connexion = get_db()
     curseur = connexion.execute(
-        "UPDATE utilisatrice SET officielle = 1, prive = 0 WHERE email = ?", (email,)
+        "UPDATE utilisatrice SET officielle = 1 WHERE email = ?", (email,)
     )
     connexion.commit()
     return curseur.rowcount > 0

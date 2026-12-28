@@ -38,7 +38,7 @@ Pour garder deux comptes ouverts en même temps, ouvre le site sous deux adresse
 | Nour | aucun | tout public | tout, même le téléphone |
 | Mei | aucun | public et réservé | 3 publications sur 4, 1 vêtement sur 2, mail caché |
 | Alice | aucun | public et réservé | 3 publications sur 4, 1 vêtement sur 2, téléphone caché |
-| Lucie | elle a demandé Fatou | compte privé | son événement seulement |
+| Lucie | elle a demandé Fatou | public et réservé | 3 publications sur 4, 1 vêtement sur 2, téléphone caché |
 
 Fatou a elle-même une publication (« Mon stage est validé ») et une robe rouge réservées à ses amies.
 
@@ -46,16 +46,17 @@ Fatou a elle-même une publication (« Mon stage est validé ») et une robe rou
 
 **Visibilité, avec Fatou**
 - [ ] Ouvrir les neuf profils et comparer avec le tableau.
-- [ ] Accepter Lucie (« Moi aussi ») : ses 4 publications, son téléphone et son blazer apparaissent.
+- [ ] Accepter Lucie (« Moi aussi ») : sa 4e publication, son téléphone et son blazer apparaissent.
 - [ ] Accueil : cocher « Seulement mes amies », il ne reste que ses amies.
+- [ ] Événements, onglet « Mes amies y vont » : 6 événements, avec le prénom des amies sur chaque carte.
 - [ ] Rechercher « nuit » : « Paris la nuit » de Lina sort (amie), « Mon assistant de nuit » de Mei ne sort pas.
 - [ ] Retirer Priya : sa publication et sa jupe réservées disparaissent.
 - [ ] Publier pour « Mes amies », puis vérifier avec Jeanne (la voit) et Mei (ne la voit pas).
-- [ ] Mon profil : passer le compte en privé, puis revenir en public.
 - [ ] Mon profil : ajouter un contact, changer qui le voit, le retirer.
 
 **Le reste du site**
-- [ ] Aimer, commenter, enregistrer, partager, signaler une publication, supprimer la sienne.
+- [ ] Aimer, commenter, enregistrer, signaler une publication, supprimer la sienne.
+- [ ] Enregistrer une publication (marque-page), puis la retrouver dans Mon profil, onglet « Enregistrées ».
 - [ ] Publier un texte, une photo, un événement, une demande d'entraide, et anonymement.
 - [ ] Rencontres : passer un profil, demander une amie, annuler, revoir les profils passés.
 - [ ] Événements : cliquer sur « Je suis intéressée ». Entraide : proposer son aide.

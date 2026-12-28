@@ -51,7 +51,7 @@
     <label class="publier-label" for="contenu">Description (facultatif)</label>
     <textarea id="contenu" name="description" rows="4" maxlength="{{ longueur_description }}" placeholder="État, matière, occasion…"></textarea>
     <p class="publier-compteur"><span id="compteur">0</span> / {{ longueur_description }}</p>
-    {{ choix_visibilite("Qui peut le voir ?", prive) }}
+    {{ choix_visibilite("Qui peut le voir ?") }}
     <p class="publier-etat" id="etat" role="status"></p>
   </form>
 </main>

@@ -1,12 +1,8 @@
 {# Choix « tout le monde » ou « mes amies » au moment de publier. #}
-{% macro choix_visibilite(question, prive) %}
-{% if prive %}
-<p class="note-visibilite" id="choix-visibilite"><i class="ti ti-lock"></i><span>Ton compte est privé : seules tes amies le verront.</span></p>
-{% else %}
+{% macro choix_visibilite(question) %}
 <fieldset class="choix-mode" id="choix-visibilite">
   <legend class="publier-label">{{ question }}</legend>
   <label><input type="radio" name="visibilite" value="toutes" checked><span><i class="ti ti-world"></i>Tout le monde</span></label>
   <label><input type="radio" name="visibilite" value="amies"><span><i class="ti ti-lock"></i>Mes amies</span></label>
 </fieldset>
-{% endif %}
 {% endmacro %}

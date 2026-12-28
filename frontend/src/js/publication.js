@@ -120,7 +120,6 @@ function choisirVisibilite(donnees, apresChangement) {
   proposerVisibilite({
     titre: "Qui peut voir cette publication ?",
     actuel: donnees.visibilite,
-    note: donnees.compte_prive ? "Ton compte est privé : pour l'instant, seules tes amies la voient, quel que soit ton choix ici." : "",
     enregistrer: async (visibilite) => {
       Object.assign(donnees, await envoyerJson(`${adresseApi}/${donnees.id}/visibilite`, { visibilite }, "PUT"));
       afficherMessage(donnees.reservee ? "Seules tes amies la voient." : "Tout le monde la voit.");
@@ -177,6 +176,8 @@ async function basculerEnregistre(donnees, bouton) {
       method: donnees.enregistre_par_moi ? "PUT" : "DELETE",
     });
     donnees.enregistre_par_moi = reponse.enregistre_par_moi;
+    // Le profil écoute ce signal pour tenir à jour son onglet « Enregistrées ».
+    document.dispatchEvent(new CustomEvent("enregistrement", { detail: donnees }));
   } catch (erreur) {
     donnees.enregistre_par_moi = avant;
     afficherMessage("L'enregistrement a échoué. Réessaie.");
@@ -214,18 +215,14 @@ function ligneInfo(nomIcone, texte) {
   return ligne;
 }
 
-async function partager(donnees) {
-  const adresse = window.location.origin + donnees.adresse;
-  if (navigator.share) {
-    navigator.share({ title: "AURÉA", url: adresse }).catch(() => {});
-    return;
+// « Priya », « Lina et Priya », « Jeanne, Lina et Priya », « Aminata, Jeanne et 3 autres amies »
+function phraseAmies({ amies, officiel }) {
+  const noms = amies.length > 3 ? [...amies.slice(0, 2), `${amies.length - 2} autres amies`] : amies;
+  const liste = noms.length > 1 ? `${noms.slice(0, -1).join(", ")} et ${noms[noms.length - 1]}` : noms[0];
+  if (officiel) {
+    return `${liste} y ${amies.length > 1 ? "vont" : "va"}`;
   }
-  try {
-    await navigator.clipboard.writeText(adresse);
-    afficherMessage("Lien copié !");
-  } catch (erreur) {
-    afficherMessage(adresse);
-  }
+  return `${liste} ${amies.length > 1 ? "sont intéressées" : "est intéressée"}`;
 }
 
 function blocEvenement(donnees) {
@@ -246,6 +243,9 @@ function blocEvenement(donnees) {
   }
   const heure = quand.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
   infos.append(creer("h2", "bloc-titre", evenement.titre), ligneInfo("clock", heure), ligneInfo("map-pin", evenement.lieu));
+  if (evenement.amies.length) {
+    infos.appendChild(ligneInfo("heart-handshake", phraseAmies(evenement)));
+  }
   bloc.append(jour, infos);
   if (!evenement.avec_bouton) {
     return bloc;
@@ -458,12 +458,10 @@ function carte(donnees, apresChangement) {
 
   const actions = creer("div", "actions");
   const aime = bouton("aime", "J'aime", "heart");
-  const envoye = bouton("envoye", "Partager", "send");
   const enregistrer = bouton("enregistrer", "Enregistrer", "bookmark");
   actions.appendChild(aime);
   const commenter = bouton("commenter", "Commenter", "message-circle");
   actions.appendChild(commenter);
-  actions.appendChild(envoye);
   actions.appendChild(enregistrer);
   article.appendChild(actions);
 
@@ -488,7 +486,6 @@ function carte(donnees, apresChangement) {
   afficherAime(donnees, aime, nombre);
   afficherEnregistre(donnees, enregistrer);
   aime.addEventListener("click", () => basculerAime(donnees, aime, nombre));
-  envoye.addEventListener("click", () => partager(donnees));
   enregistrer.addEventListener("click", () => basculerEnregistre(donnees, enregistrer));
 
   return article;

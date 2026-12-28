@@ -9,7 +9,7 @@ os.environ["DATABASE"] = str(Path(tempfile.mkdtemp()) / "test.db")
 
 from app import create_app
 from db import get_db, init_db
-from modeles import amitie, contact, post, utilisatrice, vetement, visibilite
+from modeles import amitie, contact, evenement, moderation, post, utilisatrice, vetement, visibilite
 
 EVENEMENT = {"titre": "Pique-nique", "lieu": "Parc", "date_evenement": "2099-06-01 12:00",
              "officiel": False, "organisateur": None, "avec_bouton": True}
@@ -77,26 +77,41 @@ class TestVisibilite(unittest.TestCase):
         adresse = f"/api/vetements/{identifiant}/demandes"
         self.assertEqual(self.client(self.ines).post(adresse, json={}).status_code, 404)
 
-    def test_compte_prive_garde_les_rencontres_ouvertes(self):
-        classique = post.creer(self.zoe, "Journal")
-        evenement = post.creer(self.zoe, "Venez", evenement=EVENEMENT)
-        self.vetement()
-        zoe = self.client(self.zoe)
-        self.assertEqual(zoe.put("/api/profil/confidentialite", json={"prive": True}).status_code, 200)
-        self.assertEqual(zoe.put("/api/profil/confidentialite", json={"prive": "oui"}).status_code, 400)
-        self.assertEqual(self.fil(self.ines), {evenement})
-        self.assertEqual(self.fil(self.amie), {classique, evenement})
-        page = self.client(self.ines).get(f"/profil/{self.zoe}").text
-        self.assertIn("Le compte de Zoe est privé", page)
+    def test_profil_toujours_public(self):
+        post.creer(self.zoe, "Journal", visibilite="amies")
+        post.creer(self.zoe, "Bonjour")
+        evenement_id = post.creer(self.zoe, "Venez", evenement=EVENEMENT)
+        ines = self.client(self.ines)
+        page = ines.get(f"/profil/{self.zoe}").text
+        for visible in ("Bonjour", EVENEMENT["titre"], "Zoe@enpc.fr"):
+            self.assertIn(visible, page)
         self.assertNotIn("Journal", page)
+        self.assertIn(evenement_id, self.fil(self.ines))
+        self.assertIn("Zoe", [p["auteur"] for p in ines.get("/api/recherche?q=zoe").json["profils"]])
+        self.assertNotIn("Compte p", self.client(self.zoe).get("/profil").text)
+
+    def test_ancien_compte_prive_ne_devoile_rien(self):
+        classique = post.creer(self.zoe, "Journal")
+        anonyme = post.creer(self.zoe, "Chut", anonyme=True)
+        evenement_id = post.creer(self.zoe, "Venez", evenement=EVENEMENT)
+        de_ines = post.creer(self.ines, "Inès")
+        self.vetement()
+        connexion = get_db()
+        connexion.execute("ALTER TABLE utilisatrice ADD COLUMN prive INTEGER NOT NULL DEFAULT 0")
+        connexion.execute("UPDATE utilisatrice SET prive = 1 WHERE id = ?", (self.zoe,))
+        connexion.commit()
+        init_db()
+        self.assertEqual(self.fil(self.ines), {anonyme, evenement_id, de_ines})
+        self.assertEqual(self.fil(self.amie), {classique, anonyme, evenement_id, de_ines})
+        page = self.client(self.ines).get(f"/profil/{self.zoe}").text
+        self.assertNotIn("Robe secr", page)
         self.assertNotIn("Zoe@enpc.fr", page)
-        self.assertIn("Zoe", [p["auteur"] for p in
-                              self.client(self.ines).get("/api/recherche?q=zoe").json["profils"]])
-        zoe.put("/api/profil/confidentialite", json={"prive": False})
-        self.assertEqual(self.fil(self.ines), {classique, evenement})
+        # Son choix suivant est respecté : la reprise ne se fait qu'une fois.
+        post.changer_visibilite(classique, self.zoe, "toutes")
+        init_db()
+        self.assertIn(classique, self.fil(self.ines))
 
     def test_anonyme_toujours_publique_et_jamais_attribuee(self):
-        utilisatrice.rendre_prive(self.zoe, True)
         reponse = self.client(self.zoe).post(
             "/api/posts", data={"contenu": "Chut", "anonyme": "1", "visibilite": "amies"})
         identifiant = reponse.json["id"]
@@ -106,12 +121,76 @@ class TestVisibilite(unittest.TestCase):
         self.assertEqual(self.client(self.zoe).put(
             f"/api/posts/{identifiant}/visibilite", json={"visibilite": "amies"}).status_code, 404)
 
+    def test_enregistrees_pour_moi_seule(self):
+        reservee = post.creer(self.zoe, "Message secret", visibilite="amies")
+        publique = post.creer(self.ines, "Bonjour")
+        evenement_id = post.creer(self.ines, "Venez", evenement=EVENEMENT)
+        amie = self.client(self.amie)
+        self.assertIn("Aucune publication enregistrée", amie.get("/profil").text)
+        for identifiant in (publique, reservee, evenement_id):
+            self.assertEqual(amie.put(f"/api/posts/{identifiant}/sauvegarde").status_code, 200)
+
+        def enregistrees():
+            return [ligne["id"] for ligne in post.lister_enregistrees(self.amie)]
+
+        # La dernière enregistrée en premier, quelle que soit la date de publication.
+        self.assertEqual(enregistrees(), [evenement_id, reservee, publique])
+        page = amie.get("/profil").text
+        self.assertIn('id="onglet-enregistrees"', page)
+        for texte in ("Message secret", "Bonjour", EVENEMENT["titre"]):
+            self.assertIn(texte, page)
+        # Chez les autres : ni l'onglet, ni la liste, même pour une amie.
+        for qui in (self.zoe, self.ines):
+            page = self.client(qui).get(f"/profil/{self.amie}").text
+            self.assertNotIn("enregistree", page)
+            self.assertNotIn("data-publication", page)
+        self.assertNotIn("enregistree", amie.get(f"/profil/{self.zoe}").text)
+        self.assertEqual(post.lister_enregistrees(self.ines), [])
+        # Une publication qu'on n'a plus le droit de voir disparaît, comme celles mises en sourdine.
+        amitie.retirer(self.zoe, self.amie)
+        self.assertEqual(enregistrees(), [evenement_id, publique])
+        self.assertNotIn("Message secret", amie.get("/profil").text)
+        amie.delete(f"/api/posts/{publique}/sauvegarde")
+        self.assertEqual(enregistrees(), [evenement_id])
+        amie.put(f"/api/utilisatrices/{self.ines}/sourdine")
+        self.assertEqual(enregistrees(), [])
+        amie.delete(f"/api/utilisatrices/{self.ines}/sourdine")
+        post.supprimer(evenement_id, self.ines)
+        self.assertEqual(enregistrees(), [])
+
     def test_filtre_du_fil(self):
         de_zoe = post.creer(self.zoe, "Zoé")
         de_ines = post.creer(self.ines, "Inès")
         self.assertEqual(self.fil(self.amie), {de_zoe, de_ines})
         self.assertEqual(self.fil(self.amie, "?amies=1"), {de_zoe})
         self.assertEqual(self.fil(self.ines, "?amies=1"), set())
+
+    def test_evenements_ou_vont_mes_amies(self):
+        avec_amie, sans_amie, passe = [
+            post.creer(self.ines, "", evenement={**EVENEMENT, "date_evenement": date})
+            for date in ("2099-06-01 12:00", "2099-06-02 12:00", "2020-06-01 12:00")
+        ]
+        evenement.participer(avec_amie, self.amie)
+        evenement.participer(passe, self.amie)
+        # Ni moi, ni une inconnue, ni une demande sans réponse ne comptent.
+        evenement.participer(sans_amie, self.zoe)
+        evenement.participer(sans_amie, self.ines)
+        amitie.choisir(self.ines, self.zoe, "amie")
+
+        def lister(qui, genre="mes-amies"):
+            reponse = self.client(qui).get(f"/api/evenements?genre={genre}").json["posts"]
+            return {p["id"]: p["evenement"]["amies"] for p in reponse}
+
+        self.assertEqual(lister(self.zoe), {avec_amie: ["Amie"]})
+        self.assertEqual(lister(self.amie), {sans_amie: ["Zoe"]})
+        self.assertEqual(lister(self.ines), {})
+        self.assertEqual(lister(self.ines, ""), {avec_amie: [], sans_amie: []})
+        moderation.mettre_en_sourdine(self.zoe, self.amie)
+        self.assertEqual(lister(self.zoe), {})
+        moderation.retirer_sourdine(self.zoe, self.amie)
+        amitie.retirer(self.zoe, self.amie)
+        self.assertEqual(lister(self.zoe), {})
+        self.assertEqual(lister(self.zoe, ""), {avec_amie: [], sans_amie: []})
 
     def test_seule_l_autrice_change_la_visibilite(self):
         identifiant, robe = post.creer(self.zoe, "Salut"), self.vetement()
@@ -126,7 +205,6 @@ class TestVisibilite(unittest.TestCase):
     def test_compte_officiel_toujours_public(self):
         utilisatrice.officialiser("Zoe@enpc.fr")
         zoe = self.client(self.zoe)
-        self.assertEqual(zoe.put("/api/profil/confidentialite", json={"prive": True}).status_code, 400)
         identifiant = zoe.post("/api/posts", data={"contenu": "Info", "visibilite": "amies"}).json["id"]
         self.assertEqual(self.fil(self.ines), {identifiant})
         self.assertNotIn("Devenir amies", self.client(self.ines).get(f"/profil/{self.zoe}").text)
@@ -175,7 +253,7 @@ class TestVisibilite(unittest.TestCase):
         identifiant = self.vetement()
         amie = self.client(self.ines)
         self.assertEqual(amie.post(f"/api/vetements/{identifiant}/demandes", json={}).status_code, 201)
-        utilisatrice.rendre_prive(self.zoe, True)
+        vetement.changer_visibilite(identifiant, self.zoe, "amies")
         self.assertEqual(amie.get(f"/garde-robe/{identifiant}").status_code, 200)
 
     def test_ancienne_base(self):
@@ -185,7 +263,7 @@ class TestVisibilite(unittest.TestCase):
         identifiant = post.creer(self.zoe, "Ancien")
         connexion = get_db()
         for table, colonne in (("contact", "visibilite"), ("post", "visibilite"),
-                               ("vetement", "visibilite"), ("utilisatrice", "prive")):
+                               ("vetement", "visibilite")):
             try:
                 connexion.execute(f"ALTER TABLE {table} DROP COLUMN {colonne}")
             except sqlite3.OperationalError as erreur:

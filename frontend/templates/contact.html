@@ -13,7 +13,7 @@
 {% include "_navigation.html" %}
 {% endif %}
 
-<main class="contact">
+<main class="page-contact">
   {% if not connectee %}
   <a class="contact-retour" href="{{ url_for('auth.page_connexion') }}">
     <i class="ti ti-arrow-left"></i>Retour à la connexion
@@ -23,14 +23,14 @@
   <h1>Nous contacter</h1>
 
   <section class="contact-bloc">
-    <h2><i class="ti ti-users"></i>Qui sommes-nous ?</h2>
+    <h2><i class="ti ti-users"></i>Qui sommes-nous&nbsp;?</h2>
     <p>AURÉA est un réseau d'entraide entre élèves ingénieures. On s'y rencontre, on se prête
       une tenue, on se dépanne et on partage nos bons plans.</p>
     <p>Le site a été créé par des étudiants de l'École des Ponts, dans le cadre d'un projet de cours.</p>
   </section>
 
   <section class="contact-bloc">
-    <h2><i class="ti ti-mail"></i>Une question, une idée, un bug ?</h2>
+    <h2><i class="ti ti-mail"></i>Une question, une idée, un bug&nbsp;?</h2>
     <p>Écris-nous à <b>{{ email_contact }}</b>. Si c'est un bug, dis-nous sur quelle page tu étais
       et ce qu'il s'est passé, cela nous aiderait beaucoup.</p>
   </section>
@@ -44,7 +44,7 @@
   </section>
 
   <section class="contact-bloc">
-    <h2><i class="ti ti-school"></i>Une école n'est pas dans la liste ?</h2>
+    <h2><i class="ti ti-school"></i>Une école n'est pas dans la liste&nbsp;?</h2>
     <p>Tu veux inviter une amie, mais son école n'est pas proposée à l'inscription ? Écris-nous à
       <b>{{ email_contact }}</b> avec le nom de l'école et on regardera pour l'ajouter.</p>
   </section>

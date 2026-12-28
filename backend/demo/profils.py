@@ -9,8 +9,7 @@ MOT_DE_PASSE = "aurea1234"
 
 # Réglages de visibilité, pour avoir tous les cas sous la main :
 # - "tout_public" : tout est visible par tout le monde, même le téléphone ;
-# - "reserve_aux_amies" : les textes de publications, vêtements et contacts réservés, le reste est public ;
-# - "prive" : compte privé.
+# - "reserve_aux_amies" : les textes de publications, vêtements et contacts réservés, le reste est public.
 # Sans précision, le téléphone et WhatsApp sont réservés aux amies, comme pour un vrai compte.
 # Photos : (image, légende ou None), de 2 à 5 par profil pour laisser des cases vides.
 # Publications : ("photo", image, texte), ("texte", texte),
@@ -109,7 +108,7 @@ PROFILS = [
      "autres_vetements": [("Combinaison de voile", "sport", "S", "Palaiseau", "pret")]},
     {"nom": "Lucie Bernard", "ecole": "ENSAE", "promo": 2026, "image": "lucie",
      "description": "Statistiques le jour, romans la nuit. Je tiens le club de lecture.",
-     "prive": True,
+     "reserve_aux_amies": ["Elle juge mes choix de lecture.", "Blazer bordeaux"],
      "photos": [("photo-livres", "Ma pile à lire"), ("photo-chat-blanc", "Elle juge mes lectures")],
      "contacts": [("email", f"lucie.bernard@{DOMAINE}"), ("telephone", "06 39 98 00 07")],
      "gouts": {"litterature": (["Romans contemporains", "Essais", "Classiques", "Féminisme"], 10), "association": (["Club de lecture"], 9),
@@ -124,7 +123,8 @@ PROFILS = [
                    "n ce moment ? Je cherche quelque chose de drôle, pour changer, et de court, parce que les "
                    "partiels arrivent. Je prête tous mes livres !")),
                ("photo", "photo-chat-blanc", "Elle juge mes choix de lecture.")],
-     "vetement": ("Blazer bordeaux", "veste", "38", "Palaiseau", "pret")},
+     "vetement": ("Blazer bordeaux", "veste", "38", "Palaiseau", "pret"),
+     "autres_vetements": [("Broche en forme de livre", "accessoire", "Unique", "Palaiseau", "don")]},
     {"nom": "Aminata Koné", "ecole": "ENPC", "promo": 2026, "image": "aminata",
      "tout_public": True,
      "description": "Ville durable et chantiers. Déléguée de promo, bavarde, toujours en retard de cinq minutes.",
@@ -166,9 +166,9 @@ PROFILS = [
 ]
 
 # Les amitiés de Fatou, le compte conseillé pour tester. Chaque profil est désigné par son image.
-#                    tout est public        les deux            compte privé
-#   ses amies        Jeanne, Aminata        Priya, Lina         -
-#   pas ses amies    Elena, Nour            Mei, Alice          Lucie
+#                    tout est public        public et réservé
+#   ses amies        Jeanne, Aminata        Priya, Lina
+#   pas ses amies    Elena, Nour            Mei, Alice, Lucie
 AMIES = [("fatou", "jeanne"), ("fatou", "aminata"), ("fatou", "priya"), ("fatou", "ines")]
 # Demandes sans réponse : (qui demande, à qui).
 DEMANDES = [("lucie", "fatou"), ("fatou", "elena")]

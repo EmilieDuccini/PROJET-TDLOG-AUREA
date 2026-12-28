@@ -2,7 +2,7 @@ from datetime import date, datetime
 
 from flask import Blueprint, jsonify, redirect, render_template, request, session, url_for
 
-from modeles import post, utilisatrice, visibilite
+from modeles import evenement as evenements, post, utilisatrice, visibilite
 from routes.outils import (
     adresse_photo, couleur_sure, effacer_photo, est_jpeg, initiales, lire_visibilite, ranger_photo,
     texte_formulaire,
@@ -71,6 +71,10 @@ def details(ligne):
             "avec_bouton": bool(ligne["avec_bouton"]),
             "participantes": ligne["nb_participantes"],
             "participe": bool(ligne["participe"]),
+            "amies": [
+                amie["nom"].split()[0]
+                for amie in evenements.lister_amies(ligne["id"], session.get("utilisatrice_id"))
+            ],
         }}
     if ligne["type"] == "entraide":
         return {"entraide": {
@@ -94,9 +98,8 @@ def vers_json(ligne):
         "anonyme": bool(ligne["anonyme"]),
         "reservee": bool(ligne["reservee"]),
         "a_moi": a_moi,
-        # Les réglages eux-mêmes ne regardent que l'autrice.
+        # Le réglage lui-même ne regarde que l'autrice.
         "visibilite": ligne["visibilite"] if a_moi else None,
-        "compte_prive": a_moi and bool(ligne["auteur_prive"]),
         **identite(ligne),
         "adresse": url_for("accueil.page_publication", identifiant=ligne["id"]),
         "contenu": ligne["contenu"],
@@ -144,7 +147,6 @@ def page_publier():
         type_post=type_post if type_post in TYPES else "classique",
         officielle=bool(compte["officielle"]),
         nom=compte["nom"],
-        prive=bool(compte["prive"]),
         longueur_max=LONGUEUR_POST,
         longueur_titre=LONGUEUR_TITRE,
         aujourd_hui=date.today().isoformat(),

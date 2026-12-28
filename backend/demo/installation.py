@@ -98,7 +98,6 @@ def ajouter():
             interet.repondre(identifiant, categorie, choix, [], importance)
         for piece in vetements_de(profil):
             vetement.creer(identifiant, *piece, visibilite=visibilite_de(profil, piece[0]))
-        utilisatrice.rendre_prive(identifiant, profil.get("prive", False))
         preparer_rencontres(identifiant, profil)
     creer_amities({profil["image"]: identifiant for profil, identifiant in zip(PROFILS, ids)})
 

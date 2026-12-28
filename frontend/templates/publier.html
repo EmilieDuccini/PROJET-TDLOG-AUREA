@@ -63,7 +63,7 @@
     {% if type_post != "classique" %}
     <p class="note-visibilite"><i class="ti ti-world"></i><span>{{ "Les événements sont visibles" if type_post == "evenement" else "Les demandes d'aide sont visibles" }} par tout le monde : c'est comme ça qu'on se rencontre.</span></p>
     {% elif not officielle %}
-    {{ choix_visibilite("Qui peut la voir ?", prive) }}
+    {{ choix_visibilite("Qui peut la voir ?") }}
     {% endif %}
     {% if type_post != "evenement" %}
     <label class="interrupteur">

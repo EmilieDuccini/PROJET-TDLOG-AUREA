@@ -160,8 +160,8 @@ function envoyerJson(adresse, donnees, methode = "POST") {
   });
 }
 
-// Feuille « tout le monde ou mes amies », commune aux contacts, aux publications, aux vêtements et au compte.
-function proposerVisibilite({ titre, actuel, details = {}, note, enregistrer }) {
+// Feuille « tout le monde ou mes amies », commune aux contacts, aux publications et aux vêtements.
+function proposerVisibilite({ titre, actuel, enregistrer }) {
   ouvrirFeuille((corps, fermer) => {
     corps.appendChild(creer("p", "feuille-titre", titre));
     [["toutes", "world", "Tout le monde"], ["amies", "lock", "Seulement mes amies"]].forEach(([choix, nomIcone, libelle]) => {
@@ -175,18 +175,12 @@ function proposerVisibilite({ titre, actuel, details = {}, note, enregistrer }) 
           afficherMessage(erreur.message);
         }
       });
-      if (details[choix]) {
-        option.lastChild.appendChild(creer("small", "", details[choix]));
-      }
       option.setAttribute("aria-pressed", String(choix === actuel));
       if (choix === actuel) {
         option.appendChild(icone("check"));
       }
       corps.appendChild(option);
     });
-    if (note) {
-      corps.appendChild(creer("p", "feuille-note", note));
-    }
   });
 }
 

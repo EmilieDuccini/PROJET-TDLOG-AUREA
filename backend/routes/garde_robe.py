@@ -2,7 +2,7 @@ from datetime import date
 
 from flask import Blueprint, jsonify, render_template, request, session, url_for
 
-from modeles import demande, utilisatrice, vetement
+from modeles import demande, vetement
 from routes.outils import (
     adresse_photo, effacer_photo, est_jpeg, exiger_connexion, initiales, lire_visibilite,
     ranger_photo, texte_formulaire,
@@ -86,10 +86,8 @@ def api_vetements():
 
 @bp.get("/garde-robe/ajouter")
 def page_ajouter():
-    compte = utilisatrice.trouver_par_id(session["utilisatrice_id"])
     return render_template(
         "ajouter_vetement.html",
-        prive=bool(compte["prive"]),
         categories=vetement.CATEGORIES,
         tailles=vetement.TAILLES,
         longueur_titre=LONGUEUR_TITRE,
@@ -142,7 +140,6 @@ def page_vetement(identifiant):
         "vetement.html",
         vetement=vers_json(ligne),
         visibilite=ligne["visibilite"],
-        compte_prive=ligne["proprietaire_id"] == moi and bool(utilisatrice.trouver_par_id(moi)["prive"]),
         proprietaire_id=ligne["proprietaire_id"],
         initiales=initiales(ligne["proprietaire_nom"]),
         photo_proprietaire=adresse_photo(ligne["proprietaire_photo"]),

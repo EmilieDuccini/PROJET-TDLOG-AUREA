@@ -208,10 +208,6 @@
   color: var(--color-error-light);
 }
 
-.actions .envoye.actif {
-  color: var(--color-accent-light);
-}
-
 .actions .enregistrer.actif {
   color: var(--color-accent-light);
 }
@@ -329,7 +325,7 @@
 }
 
 .etat-fil {
-  padding: 4px 0 24px;
+  padding: 4px 16px 24px;
   text-align: center;
   font-size: 13px;
   color: var(--color-border);

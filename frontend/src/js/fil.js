@@ -80,12 +80,15 @@ function changerFil(adresse) {
   chargerPlus();
 }
 
+const messageVide = fil.dataset.vide;
+
 document.querySelectorAll("[data-fil]").forEach((filtre) => {
   filtre.addEventListener("click", () => {
     document.querySelectorAll("[data-fil]").forEach((autre) => {
       autre.classList.toggle("active", autre === filtre);
       autre.setAttribute("aria-pressed", String(autre === filtre));
     });
+    fil.dataset.vide = filtre.dataset.vide || messageVide;
     changerFil(filtre.dataset.fil);
   });
 });

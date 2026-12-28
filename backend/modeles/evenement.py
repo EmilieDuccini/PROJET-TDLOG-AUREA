@@ -1,8 +1,15 @@
 from db import get_db
 from modeles import post
+from modeles.visibilite import est_amie
+
+# Une amie de la lectrice, sauf si la lectrice l'a mise en sourdine.
+PAR_UNE_AMIE = (
+    f"({est_amie('participation.utilisatrice_id')} AND participation.utilisatrice_id NOT IN "
+    "(SELECT masquee_id FROM sourdine WHERE utilisatrice_id = :moi))"
+)
 
 
-def lister_a_venir(lectrice_id, maintenant, officiel=None, limite=60):
+def lister_a_venir(lectrice_id, maintenant, officiel=None, avec_amies=False, limite=60):
     requete = (
         post.SELECTION
         + "WHERE post.type = 'evenement' AND evenement.date_evenement >= :maintenant AND "
@@ -10,6 +17,11 @@ def lister_a_venir(lectrice_id, maintenant, officiel=None, limite=60):
     )
     if officiel is not None:
         requete += "AND evenement.officiel = :officiel "
+    if avec_amies:
+        requete += (
+            "AND EXISTS (SELECT 1 FROM participation "
+            f"WHERE participation.post_id = post.id AND {PAR_UNE_AMIE}) "
+        )
     requete += "ORDER BY evenement.date_evenement, post.id LIMIT :limite"
     return get_db().execute(requete, {
         "moi": lectrice_id, "maintenant": maintenant, "officiel": officiel, "limite": limite,
@@ -33,6 +45,16 @@ def ne_plus_participer(post_id, utilisatrice_id):
         (post_id, utilisatrice_id),
     )
     connexion.commit()
+
+
+def lister_amies(post_id, lectrice_id):
+    """Les amies de la lectrice qui se sont dites intéressées."""
+    return get_db().execute(
+        "SELECT utilisatrice.nom FROM participation "
+        "JOIN utilisatrice ON utilisatrice.id = participation.utilisatrice_id "
+        f"WHERE participation.post_id = :post AND {PAR_UNE_AMIE} ORDER BY utilisatrice.nom",
+        {"post": post_id, "moi": lectrice_id},
+    ).fetchall()
 
 
 def compter(post_id):

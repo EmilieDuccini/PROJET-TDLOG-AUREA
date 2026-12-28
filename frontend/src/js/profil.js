@@ -13,7 +13,11 @@ function afficher(idPanneau) {
 }
 
 onglets.forEach((onglet) => {
-  onglet.addEventListener("click", () => afficher(onglet.dataset.cible));
+  onglet.addEventListener("click", () => {
+    afficher(onglet.dataset.cible);
+    // L'adresse retient l'onglet : on le retrouve en revenant en arrière ou en rechargeant.
+    window.history.replaceState(null, "", `#${onglet.dataset.cible.replace("panneau-", "")}`);
+  });
 });
 
 const boutonFermer = document.getElementById("fermer-profil");
@@ -51,25 +55,6 @@ document.querySelectorAll("[data-contact-visibilite]").forEach((boutonVisibilite
     },
   }));
 });
-
-// Compte public ou privé
-const confidentialite = document.getElementById("confidentialite");
-
-if (confidentialite) {
-  confidentialite.addEventListener("click", () => proposerVisibilite({
-    titre: "Qui voit tes publications et ta garde-robe ?",
-    actuel: confidentialite.dataset.prive === "oui" ? "amies" : "toutes",
-    details: {
-      toutes: "Compte public. Tu peux quand même réserver une publication ou un vêtement à tes amies.",
-      amies: "Compte privé. Tout est réservé à tes amies, même ce que tu as déjà publié.",
-    },
-    note: "Toujours visibles par toutes, pour qu'on puisse te rencontrer\u00a0: ton nom, tes photos, ton école, ta description, tes intérêts, tes événements et tes demandes d'entraide.",
-    enregistrer: async (visibilite) => {
-      await envoyerJson("/api/profil/confidentialite", { prive: visibilite === "amies" }, "PUT");
-      window.location.reload();
-    },
-  }));
-}
 
 // Bouton d'amitié sur le profil d'une autre
 const lienAmitie = document.getElementById("lien-amitie");
@@ -142,6 +127,7 @@ if (boutonContact) {
 // Ouvrir une publication en entier depuis la grille
 const fenetre = document.getElementById("fenetre");
 const contenuFenetre = document.getElementById("contenu-fenetre");
+let tuileOuverte = null;
 
 async function ouvrirPublication(identifiant) {
   try {
@@ -153,9 +139,30 @@ async function ouvrirPublication(identifiant) {
   }
 }
 
-document.querySelectorAll("[data-publication]").forEach((tuile) => {
-  tuile.addEventListener("click", () => ouvrirPublication(tuile.dataset.publication));
+document.querySelectorAll(".grille").forEach((grille) => {
+  grille.addEventListener("click", (evenement) => {
+    const tuile = evenement.target.closest("[data-publication]");
+    if (tuile) {
+      tuileOuverte = tuile;
+      ouvrirPublication(tuile.dataset.publication);
+    }
+  });
 });
+
+// Onglet « Enregistrées » : la tuile arrive ou s'en va dès qu'on touche le marque-page.
+const grilleEnregistrees = document.getElementById("grille-enregistrees");
+
+if (grilleEnregistrees) {
+  document.addEventListener("enregistrement", ({ detail }) => {
+    const presente = grilleEnregistrees.querySelector(`[data-publication="${detail.id}"]`);
+    if (detail.enregistre_par_moi && !presente) {
+      grilleEnregistrees.prepend(tuileOuverte.cloneNode(true));
+    } else if (!detail.enregistre_par_moi && presente) {
+      presente.remove();
+    }
+    document.getElementById("aucune-enregistree").hidden = grilleEnregistrees.childElementCount > 0;
+  });
+}
 
 document.getElementById("fermer-fenetre").addEventListener("click", () => fenetre.close());
 fenetre.addEventListener("click", (evenement) => {
@@ -288,8 +295,10 @@ if (grilleVetements) {
   montrer(null, "Tous les vêtements");
 }
 
-if (["#garde-robe", "#interets"].includes(window.location.hash)) {
-  afficher(`panneau-${window.location.hash.slice(1)}`);
+const panneauDemande = `panneau-${window.location.hash.slice(1)}`;
+
+if (document.getElementById(panneauDemande)) {
+  afficher(panneauDemande);
   document.querySelector(".onglets").scrollIntoView();
 }
 

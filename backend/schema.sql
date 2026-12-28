@@ -10,7 +10,6 @@ CREATE TABLE IF NOT EXISTS utilisatrice (
     telephone TEXT,
     officielle INTEGER NOT NULL DEFAULT 0 CHECK (officielle IN (0, 1)),
     photos_proposees INTEGER NOT NULL DEFAULT 0 CHECK (photos_proposees IN (0, 1)),
-    prive INTEGER NOT NULL DEFAULT 0 CHECK (prive IN (0, 1)),
     email TEXT NOT NULL UNIQUE,
     mot_de_passe_hache TEXT NOT NULL,
     date_creation TEXT NOT NULL DEFAULT (datetime('now'))

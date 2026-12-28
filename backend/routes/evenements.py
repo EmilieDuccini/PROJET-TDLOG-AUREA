@@ -9,7 +9,12 @@ from routes.outils import exiger_connexion
 bp = Blueprint("evenements", __name__)
 bp.before_request(exiger_connexion)
 
-FILTRES = {"soirees": 1, "amies": 0}
+# Les onglets de la page, et ce que chacun demande au modèle.
+FILTRES = {
+    "soirees": {"officiel": 1},
+    "entre-nous": {"officiel": 0},
+    "mes-amies": {"avec_amies": True},
+}
 
 
 @bp.get("/evenements")
@@ -22,7 +27,7 @@ def api_evenements():
     lignes = evenement.lister_a_venir(
         session["utilisatrice_id"],
         datetime.now().strftime("%Y-%m-%d %H:%M"),
-        FILTRES.get(request.args.get("genre")),
+        **FILTRES.get(request.args.get("genre"), {}),
     )
     return jsonify({"posts": [vers_json(ligne) for ligne in lignes], "suivant": None})
 

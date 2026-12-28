@@ -275,8 +275,7 @@
   border: 0;
 }
 
-.choix-mode[hidden],
-.note-visibilite[hidden] {
+.choix-mode[hidden] {
   display: none;
 }
 

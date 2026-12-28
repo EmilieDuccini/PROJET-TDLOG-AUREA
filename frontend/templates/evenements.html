@@ -17,7 +17,9 @@
   <div class="puces">
     <button class="puce active" type="button" aria-pressed="true" data-fil="{{ url_for('evenements.api_evenements') }}">Tout</button>
     <button class="puce" type="button" aria-pressed="false" data-fil="{{ url_for('evenements.api_evenements', genre='soirees') }}">Soirées officielles</button>
-    <button class="puce" type="button" aria-pressed="false" data-fil="{{ url_for('evenements.api_evenements', genre='amies') }}">Entre nous</button>
+    <button class="puce" type="button" aria-pressed="false" data-fil="{{ url_for('evenements.api_evenements', genre='entre-nous') }}">Entre nous</button>
+    <button class="puce" type="button" aria-pressed="false" data-fil="{{ url_for('evenements.api_evenements', genre='mes-amies') }}"
+            data-vide="Aucune de tes amies ne s'est encore dite intéressée. Lance-toi la première !">Mes amies y vont</button>
   </div>
 </header>
 <main class="fil" id="fil" data-api="{{ url_for('evenements.api_evenements') }}" data-vide="Aucun événement à venir."></main>

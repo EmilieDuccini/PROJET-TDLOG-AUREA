@@ -137,6 +137,10 @@ a.bouton-discret:active,
   scrollbar-width: none;
 }
 
+.titre-page .puces {
+  flex-wrap: wrap;
+}
+
 .puce {
   flex: none;
   padding: 8px 16px;
@@ -384,12 +388,6 @@ a.bouton-discret:active,
 
 .contact .contact-visibilite {
   background: none;
-}
-
-.option-feuille small {
-  display: block;
-  font-size: var(--font-size-sm);
-  color: var(--color-border);
 }
 
 .option-feuille[aria-pressed="true"] .ti-check {

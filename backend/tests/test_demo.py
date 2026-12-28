@@ -73,20 +73,19 @@ class TestDemo(unittest.TestCase):
                 client = app.test_client()
                 with client.session_transaction() as session:
                     session["utilisatrice_id"] = ids["fatou"]
-                # (amitié, publications visibles, publications réservées, cadenas sur les contacts, compte privé)
+                # (amitié, publications visibles, publications réservées, cadenas sur les contacts)
                 attendu = {
-                    "jeanne": ("amies", 4, 0, 0, False), "aminata": ("amies", 4, 0, 0, False),
-                    "priya": ("amies", 4, 1, 0, False), "ines": ("amies", 4, 1, 0, False),
-                    "elena": ("envoyee", 4, 0, 0, False), "nour": (None, 4, 0, 0, False),
-                    "mei": (None, 3, 0, 1, False), "alice": (None, 3, 0, 1, False),
-                    "lucie": ("recue", 1, 0, 1, True),
+                    "jeanne": ("amies", 4, 0, 0), "aminata": ("amies", 4, 0, 0),
+                    "priya": ("amies", 4, 1, 0), "ines": ("amies", 4, 1, 0),
+                    "elena": ("envoyee", 4, 0, 0), "nour": (None, 4, 0, 0),
+                    "mei": (None, 3, 0, 1), "alice": (None, 3, 0, 1),
+                    "lucie": ("recue", 3, 0, 1),
                 }
                 for image, cas in attendu.items():
                     page = client.get(f"/profil/{ids[image]}").text
                     self.assertEqual((
                         amitie.etat(ids["fatou"], ids[image]), page.count("data-publication="),
                         page.count("Réservée aux amies</span>"), page.count("contact verrouille"),
-                        "est privé" in page,
                     ), cas, image)
                 self.assertEqual(amitie.compter_nouvelles(ids["fatou"]), 1)
                 # Personne n'a aimé ou commenté une publication qu'elle ne peut pas voir.

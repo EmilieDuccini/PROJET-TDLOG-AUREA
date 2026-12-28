@@ -7,8 +7,7 @@ Deux choix « amie » en face à face font deux amies.
 from db import get_db
 
 PROFIL = (
-    "SELECT autre.id, autre.nom, autre.ecole, autre.promo, autre.photo, autre.email, autre.prive, "
-    "recu.vue "
+    "SELECT autre.id, autre.nom, autre.ecole, autre.promo, autre.photo, autre.email, recu.vue "
     "FROM rencontre AS recu JOIN utilisatrice AS autre ON autre.id = recu.auteur_id "
     "WHERE recu.cible_id = :moi AND recu.choix = 'amie' "
     "AND autre.id NOT IN (SELECT masquee_id FROM sourdine WHERE utilisatrice_id = :moi) "

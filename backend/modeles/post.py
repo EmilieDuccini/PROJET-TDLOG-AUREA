@@ -5,7 +5,7 @@ from modeles.visibilite import POST_AUTORISE, POST_RESERVE, est_amie
 SELECTION = f"""
     SELECT post.id, post.auteur_id, post.contenu, post.avec_photo, post.couleur_photo,
         post.photo, post.type, post.anonyme, post.visibilite, {POST_RESERVE} AS reservee,
-        utilisatrice.prive AS auteur_prive, post.date_creation,
+        post.date_creation,
         post.nb_likes + (SELECT COUNT(*) FROM aime WHERE aime.post_id = post.id) AS nb_likes,
         EXISTS (SELECT 1 FROM aime WHERE aime.post_id = post.id
             AND aime.utilisatrice_id = :moi) AS aime_par_moi,
@@ -62,19 +62,36 @@ def trouver(lectrice_id, identifiant):
     ).fetchone()
 
 
+# Ce qu'il faut pour dessiner une tuile du profil.
+SELECTION_TUILE = f"""
+    SELECT post.id, post.contenu, post.avec_photo, post.couleur_photo, post.photo,
+        post.type, post.anonyme, {POST_RESERVE} AS reservee, post.date_creation,
+        COALESCE(evenement.titre, entraide.titre) AS titre,
+        COALESCE(evenement.lieu, entraide.lieu) AS lieu,
+        evenement.date_evenement, evenement.officiel, entraide.resolue
+    FROM post
+    JOIN utilisatrice ON utilisatrice.id = post.auteur_id
+    LEFT JOIN evenement ON evenement.post_id = post.id
+    LEFT JOIN entraide ON entraide.post_id = post.id
+"""
+
+
 def lister_par_auteur(auteur_id, lectrice_id, avec_anonymes=False):
     return get_db().execute(
-        "SELECT post.id, post.contenu, post.avec_photo, post.couleur_photo, post.photo, "
-        f"post.type, post.anonyme, {POST_RESERVE} AS reservee, post.date_creation, "
-        "COALESCE(evenement.titre, entraide.titre) AS titre, "
-        "COALESCE(evenement.lieu, entraide.lieu) AS lieu, "
-        "evenement.date_evenement, evenement.officiel, entraide.resolue "
-        "FROM post JOIN utilisatrice ON utilisatrice.id = post.auteur_id "
-        "LEFT JOIN evenement ON evenement.post_id = post.id "
-        "LEFT JOIN entraide ON entraide.post_id = post.id "
-        "WHERE post.auteur_id = :auteur AND entraide.besoin IS NULL AND post.anonyme <= :anonymes "
+        SELECTION_TUILE
+        + "WHERE post.auteur_id = :auteur AND entraide.besoin IS NULL AND post.anonyme <= :anonymes "
         f"AND {POST_AUTORISE} ORDER BY post.id DESC",
         {"auteur": auteur_id, "moi": lectrice_id, "anonymes": int(avec_anonymes)},
+    ).fetchall()
+
+
+def lister_enregistrees(lectrice_id):
+    """Les publications que la lectrice a enregistrées et peut encore voir, la dernière en premier."""
+    return get_db().execute(
+        SELECTION_TUILE
+        + "JOIN sauvegarde ON sauvegarde.post_id = post.id AND sauvegarde.utilisatrice_id = :moi "
+        f"WHERE {VISIBLE} ORDER BY sauvegarde.date_creation DESC, sauvegarde.rowid DESC",
+        {"moi": lectrice_id},
     ).fetchall()
 
 

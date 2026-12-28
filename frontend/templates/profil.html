@@ -58,7 +58,7 @@
     {% if est_moi %}
     <button class="bouton-discret" id="ajouter-contact" type="button" data-types='{{ types_contact|tojson }}'
             data-longueur="{{ longueur_contact }}"><i class="ti ti-plus"></i>Ajouter un contact</button>
-    {% if not contacts[0].id %}<small>Pour l'instant, c'est le mail de ton compte qui s'affiche{{ " à tes amies" if prive }}. Dès que tu ajoutes un contact, seuls ceux que tu as choisis sont visibles.</small>{% endif %}
+    {% if not contacts[0].id %}<small>Pour l'instant, c'est le mail de ton compte qui s'affiche. Dès que tu ajoutes un contact, seuls ceux que tu as choisis sont visibles.</small>{% endif %}
     {% endif %}
   </section>
 
@@ -110,11 +110,6 @@
       <button type="submit">Enregistrer</button>
     </form>
   </details>
-  {% if not officielle %}
-  <button class="profil-confidentialite" id="confidentialite" type="button" data-prive="{{ 'oui' if prive else 'non' }}">
-    <i class="ti ti-{{ 'lock' if prive else 'world' }}"></i>{{ "Compte privé" if prive else "Compte public" }}<span>Changer</span>
-  </button>
-  {% endif %}
   {% endif %}
 
   <nav class="onglets" role="tablist" aria-label="Contenu du profil">
@@ -130,19 +125,22 @@
             aria-selected="false" aria-controls="panneau-interets" data-cible="panneau-interets">
       <i class="ti ti-sparkles"></i><span>Intérêts</span>
     </button>
+    {% if est_moi %}
+    <button class="onglet" type="button" role="tab" id="onglet-enregistrees"
+            aria-selected="false" aria-controls="panneau-enregistrees" data-cible="panneau-enregistrees">
+      <i class="ti ti-bookmark"></i><span>Enregistrées</span>
+    </button>
+    {% endif %}
   </nav>
 
   <section class="panneau" id="panneau-publications" role="tabpanel" aria-labelledby="onglet-publications">
-    {% if cache_aux_autres %}
-    <div class="reserve-amies"><i class="ti ti-lock"></i><p><b>Le compte de {{ prenom }} est privé.</b><br>Ses publications sont réservées à ses amies. Ses événements et ses demandes d'entraide restent ouverts à toutes.</p></div>
-    {% endif %}
     {% if publications %}
     <div class="grille">
       {% for publication in publications %}
       {{ tuile(publication) }}
       {% endfor %}
     </div>
-    {% elif not cache_aux_autres %}
+    {% else %}
     <div class="etat-vide">
       <i class="ti ti-camera"></i>
       <p>Aucune publication pour l'instant.</p>
@@ -160,8 +158,6 @@
       </div>
       <div class="grille-vetements" id="grille-vetements" data-vetements='{{ vetements|tojson }}'></div>
     </div>
-    {% elif cache_aux_autres %}
-    <div class="reserve-amies"><i class="ti ti-lock"></i><p><b>Le compte de {{ prenom }} est privé.</b><br>Sa garde-robe est réservée à ses amies.</p></div>
     {% else %}
     <div class="etat-vide">
       <i class="ti ti-hanger"></i>
@@ -185,6 +181,21 @@
     </div>
     {% endif %}
   </section>
+
+  {% if est_moi %}
+  <section class="panneau" id="panneau-enregistrees" role="tabpanel" aria-labelledby="onglet-enregistrees" hidden>
+    <div class="grille" id="grille-enregistrees">
+      {% for publication in enregistrees %}
+      {{ tuile(publication) }}
+      {% endfor %}
+    </div>
+    <div class="etat-vide" id="aucune-enregistree"{% if enregistrees %} hidden{% endif %}>
+      <i class="ti ti-bookmark"></i>
+      <p>Aucune publication enregistrée pour l'instant.</p>
+      <small>Touche le marque-page sous une publication pour la retrouver ici. Toi seule vois cette liste.</small>
+    </div>
+  </section>
+  {% endif %}
 </main>
 
 <dialog class="fenetre" id="fenetre" aria-label="Publication">
