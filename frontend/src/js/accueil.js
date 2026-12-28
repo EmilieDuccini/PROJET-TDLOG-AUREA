@@ -60,6 +60,49 @@ async function supprimer(donnees, article) {
   }
 }
 
+function afficherAime(donnees, aime, nombre) {
+  aime.classList.toggle("actif", donnees.aime_par_moi);
+  aime.setAttribute("aria-pressed", String(donnees.aime_par_moi));
+  aime.firstChild.className = donnees.aime_par_moi ? "ti ti-heart-filled" : "ti ti-heart";
+  nombre.textContent = String(donnees.likes);
+}
+
+async function basculerAime(donnees, aime, nombre) {
+  if (aime.disabled) {
+    return;
+  }
+  aime.disabled = true;
+  const avant = { aime_par_moi: donnees.aime_par_moi, likes: donnees.likes };
+
+  // On met à jour l'affichage tout de suite, puis on le corrige avec la réponse du serveur.
+  donnees.aime_par_moi = !avant.aime_par_moi;
+  donnees.likes += donnees.aime_par_moi ? 1 : -1;
+  afficherAime(donnees, aime, nombre);
+  aime.classList.remove("rebond");
+  void aime.offsetWidth;
+  aime.classList.add("rebond");
+
+  try {
+    const reponse = await fetch(`${adresseApi}/${donnees.id}/aime`, {
+      method: donnees.aime_par_moi ? "PUT" : "DELETE",
+    });
+    if (reponse.status === 401) {
+      window.location.href = "/connexion";
+      return;
+    }
+    if (!reponse.ok) {
+      throw new Error(`Erreur ${reponse.status}`);
+    }
+    Object.assign(donnees, await reponse.json());
+  } catch (erreur) {
+    Object.assign(donnees, avant);
+    window.alert("Ton j'aime n'a pas pu être enregistré. Réessaie.");
+  } finally {
+    aime.disabled = false;
+    afficherAime(donnees, aime, nombre);
+  }
+}
+
 function lienProfil(donnees, classe, texte) {
   const lien = creer("a", classe, texte);
   lien.href = donnees.profil;
@@ -126,13 +169,8 @@ function carte(donnees) {
     donnees.commentaires === 0 ? "Aucun commentaire" : `Voir les ${donnees.commentaires} commentaires`
   ));
 
-  aime.addEventListener("click", () => {
-    const actif = aime.classList.toggle("actif");
-    aime.classList.remove("rebond");
-    void aime.offsetWidth;
-    aime.classList.add("rebond");
-    nombre.textContent = String(donnees.likes + (actif ? 1 : 0));
-  });
+  afficherAime(donnees, aime, nombre);
+  aime.addEventListener("click", () => basculerAime(donnees, aime, nombre));
   envoye.addEventListener("click", () => envoye.classList.toggle("actif"));
   enregistrer.addEventListener("click", () => enregistrer.classList.toggle("actif"));
 

@@ -1,16 +1,19 @@
 from db import get_db
 
 
-def lister(avant_id=None, limite=5):
+def lister(lectrice_id, avant_id=None, limite=5):
     requete = (
         "SELECT post.id, post.auteur_id, post.contenu, post.avec_photo, post.couleur_photo, "
-        "post.nb_likes, post.nb_commentaires, post.date_creation, "
+        "post.nb_likes + (SELECT COUNT(*) FROM aime WHERE aime.post_id = post.id) AS nb_likes, "
+        "EXISTS (SELECT 1 FROM aime WHERE aime.post_id = post.id "
+        "AND aime.utilisatrice_id = ?) AS aime_par_moi, "
+        "post.nb_commentaires, post.date_creation, "
         "utilisatrice.nom AS auteur_nom, "
         "utilisatrice.ecole AS auteur_ecole, "
         "utilisatrice.promo AS auteur_promo "
         "FROM post JOIN utilisatrice ON utilisatrice.id = post.auteur_id "
     )
-    parametres = []
+    parametres = [lectrice_id]
     if avant_id is not None:
         requete += "WHERE post.id < ? "
         parametres.append(avant_id)
@@ -62,3 +65,36 @@ def supprimer(identifiant, auteur_id):
     )
     connexion.commit()
     return curseur.rowcount > 0
+
+
+def existe(identifiant):
+    return get_db().execute(
+        "SELECT 1 FROM post WHERE id = ?", (identifiant,)
+    ).fetchone() is not None
+
+
+def aimer(identifiant, utilisatrice_id):
+    connexion = get_db()
+    connexion.execute(
+        "INSERT INTO aime (post_id, utilisatrice_id) VALUES (?, ?) "
+        "ON CONFLICT (post_id, utilisatrice_id) DO NOTHING",
+        (identifiant, utilisatrice_id),
+    )
+    connexion.commit()
+
+
+def ne_plus_aimer(identifiant, utilisatrice_id):
+    connexion = get_db()
+    connexion.execute(
+        "DELETE FROM aime WHERE post_id = ? AND utilisatrice_id = ?",
+        (identifiant, utilisatrice_id),
+    )
+    connexion.commit()
+
+
+def compter_likes(identifiant):
+    return get_db().execute(
+        "SELECT nb_likes + (SELECT COUNT(*) FROM aime WHERE aime.post_id = post.id) AS n "
+        "FROM post WHERE id = ?",
+        (identifiant,),
+    ).fetchone()["n"]

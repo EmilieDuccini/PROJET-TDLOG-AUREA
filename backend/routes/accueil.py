@@ -31,6 +31,7 @@ def vers_json(ligne):
         "avec_photo": bool(ligne["avec_photo"]),
         "couleur_photo": couleur_sure(ligne["couleur_photo"]),
         "likes": ligne["nb_likes"],
+        "aime_par_moi": bool(ligne["aime_par_moi"]),
         "commentaires": ligne["nb_commentaires"],
         "date": ligne["date_creation"],
     }
@@ -61,7 +62,7 @@ def api_posts():
     if not est_connectee():
         return jsonify({"erreur": "non connectee"}), 401
     avant = request.args.get("avant", type=int)
-    lignes = post.lister(avant, TAILLE_PAGE + 1)
+    lignes = post.lister(session["utilisatrice_id"], avant, TAILLE_PAGE + 1)
     il_en_reste = len(lignes) > TAILLE_PAGE
     lignes = lignes[:TAILLE_PAGE]
     return jsonify({
@@ -77,3 +78,18 @@ def supprimer_post(identifiant):
     if not post.supprimer(identifiant, session["utilisatrice_id"]):
         return jsonify({"erreur": "publication introuvable"}), 404
     return jsonify({"supprime": True})
+
+
+@bp.route("/api/posts/<int:identifiant>/aime", methods=["PUT", "DELETE"])
+def aimer_post(identifiant):
+    lectrice = session.get("utilisatrice_id")
+    if lectrice is None or utilisatrice.trouver_par_id(lectrice) is None:
+        return jsonify({"erreur": "non connectee"}), 401
+    if not post.existe(identifiant):
+        return jsonify({"erreur": "publication introuvable"}), 404
+    aime = request.method == "PUT"
+    if aime:
+        post.aimer(identifiant, lectrice)
+    else:
+        post.ne_plus_aimer(identifiant, lectrice)
+    return jsonify({"aime_par_moi": aime, "likes": post.compter_likes(identifiant)})

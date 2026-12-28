@@ -22,3 +22,14 @@ CREATE TABLE IF NOT EXISTS post (
     date_creation TEXT NOT NULL DEFAULT (datetime('now')),
     FOREIGN KEY (auteur_id) REFERENCES utilisatrice (id) ON DELETE CASCADE
 );
+
+-- Un like = une ligne. La clé primaire empêche d'aimer deux fois la même publication.
+-- post.nb_likes ne contient que les likes fictifs de seed.py ; ils s'ajoutent à ceux d'ici.
+CREATE TABLE IF NOT EXISTS aime (
+    post_id INTEGER NOT NULL,
+    utilisatrice_id INTEGER NOT NULL,
+    date_creation TEXT NOT NULL DEFAULT (datetime('now')),
+    PRIMARY KEY (post_id, utilisatrice_id),
+    FOREIGN KEY (post_id) REFERENCES post (id) ON DELETE CASCADE,
+    FOREIGN KEY (utilisatrice_id) REFERENCES utilisatrice (id) ON DELETE CASCADE
+);
