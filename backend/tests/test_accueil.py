@@ -131,21 +131,83 @@ class TestAccueil(unittest.TestCase):
     def test_les_filles_seules_se_voient_entre_elles_seulement(self):
         identifiant = post.creer(self.sarah, "", evenement=EVENEMENT)
         adresse = f"/api/evenements/{identifiant}/seule"
-        reponse = self.client(self.moi).put(adresse).json
+        reponse = self.client(self.moi).put(adresse).json["sortie"]
         self.assertTrue(reponse["seule"])
         self.assertIn("la première", reponse["phrase"])
         # Sarah organise et Léa participe, mais sans venir seules : elles ne l'apprennent pas.
         evenement.participer(identifiant, self.lea)
         for qui in (self.sarah, self.lea):
             self.assertEqual(evenement.lister_seules(identifiant, qui), [])
-            self.assertNotIn("seule", self.client(qui).get(f"/api/posts/{identifiant}").text)
+            carte = self.client(qui).get(f"/api/posts/{identifiant}")
+            self.assertEqual((carte.json["evenement"]["seule"], carte.json["evenement"]["seules"]), (False, 0))
+            self.assertNotIn("Moi", carte.text)
+            # Elles voient que « Moi » vient, jamais qu'elle vient seule.
+            menu = self.client(qui).get(f"/api/evenements/{identifiant}/participantes").json
+            self.assertEqual(menu["seules"], [])
+            moi = next(p for p in menu["autres"] if p["nom"] == "Moi Martin")
+            self.assertEqual(set(moi), {"nom", "ecole", "initiales", "photo_profil", "profil"})
         # Inès vient seule aussi : chacune voit l'autre.
-        self.assertIn("Moi vient seule aussi", self.client(self.ines).put(adresse).json["phrase"])
+        self.assertIn("Moi vient seule aussi", self.client(self.ines).put(adresse).json["sortie"]["phrase"])
         self.assertEqual([p["id"] for p in evenement.lister_seules(identifiant, self.moi)], [self.ines])
         moderation.mettre_en_sourdine(self.ines, self.moi)
         self.assertEqual(evenement.lister_seules(identifiant, self.moi), [])
-        self.assertFalse(self.client(self.moi).delete(adresse).json["seule"])
+        self.assertFalse(self.client(self.moi).delete(adresse).json["sortie"]["seule"])
         self.assertEqual(evenement.compter(identifiant), 2)
+
+    def test_je_viens_seule_sur_les_cartes(self):
+        identifiant = post.creer(self.sarah, "", evenement=EVENEMENT)
+        post.creer(self.sarah, "", evenement={**EVENEMENT, "titre": "Cinéma"})
+        adresse, client = f"/api/evenements/{identifiant}", self.client(self.moi)
+
+        def onglet(qui):
+            return [p["evenement"]["titre"] for p in self.client(qui).get("/api/evenements?genre=seule").json["posts"]]
+        evenement.venir_seule(identifiant, self.ines)
+        # « J'y vais » ne dit rien des filles seules ; « Je viens seule » compte aussi comme une venue.
+        sans_seule = {"participe": True, "participantes": 2, "seule": False, "seules": 0}
+        self.assertEqual(client.put(f"{adresse}/participation").json, sans_seule)
+        self.assertEqual(onglet(self.moi), [])
+        etat = client.put(f"{adresse}/seule").json["evenement"]
+        self.assertEqual((etat["participe"], etat["participantes"]), (True, 2))
+        self.assertEqual((etat["seule"], etat["seules"]), (True, 1))
+        self.assertEqual(client.get(f"/api/posts/{identifiant}").json["evenement"]["seules"], 1)
+        self.assertEqual((onglet(self.moi), onglet(self.lea)), (["Pique-nique"], []))
+        # Ne plus venir seule, c'est toujours venir.
+        self.assertEqual(client.put(f"{adresse}/participation").json, sans_seule)
+        self.assertEqual(client.delete(f"{adresse}/participation").json["participantes"], 1)
+
+    def test_menu_des_participantes(self):
+        identifiant = post.creer(self.sarah, "", evenement=EVENEMENT)
+        client = self.client(self.moi)
+
+        def menu():
+            reponse = client.get(f"/api/evenements/{identifiant}/participantes").json
+            return [[p["nom"].split()[0] for p in reponse[groupe]] for groupe in ("seules", "autres")]
+        self.assertEqual(menu(), [[], []])
+        for qui in (self.moi, self.ines, self.lea, self.sarah):
+            evenement.participer(identifiant, qui)
+        # Je ne suis pas dans ma propre liste, et mes amies passent devant.
+        self.assertEqual(menu(), [[], ["Ines", "Lea", "Sarah"]])
+        self.amies(self.moi, self.sarah)
+        self.assertEqual(menu(), [[], ["Sarah", "Ines", "Lea"]])
+        # Une fille seule n'est mise à part que si je viens seule aussi, et n'est citée qu'une fois.
+        evenement.venir_seule(identifiant, self.ines)
+        self.assertEqual(menu(), [[], ["Sarah", "Ines", "Lea"]])
+        evenement.venir_seule(identifiant, self.moi)
+        self.assertEqual(menu(), [["Ines"], ["Sarah", "Lea"]])
+        # Une fille mise en sourdine disparaît, dans les deux sens.
+        moderation.mettre_en_sourdine(self.lea, self.moi)
+        moderation.mettre_en_sourdine(self.moi, self.ines)
+        self.assertEqual(menu(), [[], ["Sarah"]])
+        profil = client.get(f"/api/evenements/{identifiant}/participantes").json["autres"][0]["profil"]
+        self.assertEqual(client.get(profil).status_code, 200)
+
+    def test_menu_des_participantes_refuse(self):
+        sans_bouton = post.creer(self.lea, "", evenement={**EVENEMENT, "avec_bouton": False})
+        for identifiant, code in ((sans_bouton, 400), (999, 404)):
+            reponse = self.client(self.moi).get(f"/api/evenements/{identifiant}/participantes")
+            self.assertEqual(reponse.status_code, code)
+        visiteuse = self.app.test_client().get(f"/api/evenements/{sans_bouton}/participantes")
+        self.assertEqual(visiteuse.status_code, 401)
 
     def test_venir_seule_refuse(self):
         sans_bouton = post.creer(self.lea, "", evenement={**EVENEMENT, "avec_bouton": False})
@@ -163,7 +225,8 @@ class TestAccueil(unittest.TestCase):
         )
         connexion.close()
         identifiant = post.creer(self.lea, "", evenement=EVENEMENT)
-        evenement.participer(identifiant, self.moi)
+        get_db().execute("INSERT INTO participation VALUES (?, ?)", (identifiant, self.moi))
+        get_db().commit()
         init_db()
         self.assertFalse(evenement.vient_seule(identifiant, self.moi))
         evenement.venir_seule(identifiant, self.moi)

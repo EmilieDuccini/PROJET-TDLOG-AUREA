@@ -67,23 +67,25 @@ document.querySelectorAll("[data-signe]").forEach((signe) => {
 
 // ---------- Les sorties ----------
 
-function visagesEmpiles(visages) {
+// Quelques visages et une phrase : « Lina vient seule aussi. Retrouvez-vous à l'entrée. »
+// S'il y a des visages, la ligne ouvre le menu « Qui y va ? ».
+function quiVient(sortie) {
+  if (!sortie.visages.length) {
+    const qui = creer("p", "sortie-qui");
+    qui.appendChild(creer("span", "", sortie.phrase));
+    return qui;
+  }
+  const qui = creer("button", "sortie-qui");
+  qui.type = "button";
   const pile = creer("span", "visages");
-  visages.forEach((visage) => {
-    const avatar = lienAvatar(visage);
-    avatar.title = visage.nom;
-    pile.appendChild(avatar);
-  });
-  return pile;
+  sortie.visages.forEach((visage) => pile.appendChild(lienAvatar({ ...visage, profil: null })));
+  qui.append(pile, creer("span", "", sortie.phrase));
+  brancherParticipantes(qui, sortie.id, () => ({ seule: sortie.seule, participe: sortie.seule }));
+  return qui;
 }
 
 function afficherPiedSortie(pied, sortie) {
-  const qui = creer("p", "sortie-qui");
-  if (sortie.visages.length) {
-    qui.appendChild(visagesEmpiles(sortie.visages));
-  }
-  qui.appendChild(creer("span", "", sortie.phrase));
-  pied.replaceChildren(qui);
+  pied.replaceChildren(quiVient(sortie));
   if (!sortie.avec_bouton) {
     return;
   }
@@ -99,7 +101,7 @@ function afficherPiedSortie(pied, sortie) {
     venir.disabled = true;
     try {
       const reponse = await appeler(`/api/evenements/${sortie.id}/seule`, { method: sortie.seule ? "DELETE" : "PUT" });
-      afficherPiedSortie(pied, reponse);
+      afficherPiedSortie(pied, reponse.sortie);
       pied.querySelector(".bouton-seule").focus({ preventScroll: true });
     } catch (erreur) {
       venir.disabled = false;

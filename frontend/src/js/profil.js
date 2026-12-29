@@ -20,17 +20,6 @@ onglets.forEach((onglet) => {
   });
 });
 
-const boutonFermer = document.getElementById("fermer-profil");
-
-if (boutonFermer) {
-  boutonFermer.addEventListener("click", (evenement) => {
-    if (document.referrer.startsWith(`${window.location.origin}/`) && window.history.length > 1) {
-      evenement.preventDefault();
-      window.history.back();
-    }
-  });
-}
-
 // Moyens de contact : ajouter, retirer (copier est dans commun.js)
 document.querySelectorAll("[data-supprimer-contact]").forEach((boutonRetirer) => {
   boutonRetirer.addEventListener("click", () => {

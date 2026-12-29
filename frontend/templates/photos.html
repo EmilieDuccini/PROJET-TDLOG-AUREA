@@ -9,6 +9,7 @@
 
 {% block contenu %}
 {% set page_active = "rencontres" if premiere_fois else "profil" %}
+{% set retour = "" if premiere_fois else url_for("profil.page_profil") %}
 {% include "_navigation.html" %}
 
 <main class="mes-photos">

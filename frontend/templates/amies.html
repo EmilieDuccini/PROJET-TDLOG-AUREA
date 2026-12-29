@@ -15,11 +15,10 @@
 
 {% block contenu %}
 {% set page_active = "rencontres" %}
+{% set retour = url_for("rencontres.page_rencontres") %}
 {% include "_navigation.html" %}
 
 <main class="amies">
-  <a class="bouton-discret" href="{{ url_for('rencontres.page_rencontres') }}"><i class="ti ti-arrow-left"></i>Les profils</a>
-
   <section>
     <h1>Elles aimeraient devenir ton amie</h1>
     {% for personne in demandes %}

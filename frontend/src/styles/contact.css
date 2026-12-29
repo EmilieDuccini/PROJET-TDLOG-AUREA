@@ -13,17 +13,7 @@
 }
 
 .contact-retour {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
   margin-bottom: var(--spacing-5);
-  font-size: 15px;
-  color: var(--color-border);
-  text-decoration: none;
-}
-
-.contact-retour:hover {
-  text-decoration: underline;
 }
 
 .contact-bloc {

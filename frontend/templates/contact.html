@@ -10,14 +10,13 @@
 {% block contenu %}
 {% if connectee %}
 {% set page_active = "contact" %}
+{% set retour = url_for("accueil.page_accueil") %}
 {% include "_navigation.html" %}
 {% endif %}
 
 <main class="page-contact">
   {% if not connectee %}
-  <a class="contact-retour" href="{{ url_for('auth.page_connexion') }}">
-    <i class="ti ti-arrow-left"></i>Retour à la connexion
-  </a>
+  <a class="bouton-rond contact-retour" href="{{ url_for('auth.page_connexion') }}" aria-label="Revenir à la connexion" title="Revenir à la connexion"><i class="ti ti-arrow-left"></i></a>
   {% endif %}
 
   <h1>Nous contacter</h1>

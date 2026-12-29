@@ -292,6 +292,149 @@ function phraseAmies({ amies, officiel }) {
   return `${liste} ${amies.length > 1 ? "sont intéressées" : "est intéressée"}`;
 }
 
+// ---------- Le menu « Qui y va ? » ----------
+
+const APPUI_LONG = 400;
+const DELAI_SURVOL = 150;
+
+function listeParticipantes(titre, personnes) {
+  const section = creer("section");
+  const liste = creer("ul");
+  personnes.forEach((personne) => {
+    const lien = lienProfil(personne, "participante");
+    const texte = creer("span", "participante-texte");
+    texte.append(creer("b", "", personne.nom), creer("small", "", personne.ecole));
+    // Toute la ligne mène au profil : la photo n'a pas besoin de son propre lien.
+    lien.append(lienAvatar({ ...personne, profil: null }), texte, icone("chevron-right"));
+    const ligne = creer("li");
+    ligne.appendChild(lien);
+    liste.appendChild(ligne);
+  });
+  section.append(creer("h3", "", titre), liste);
+  return section;
+}
+
+function contenuParticipantes({ seules, autres }, { seule, participe }) {
+  const contenu = [];
+  if (seules.length) {
+    contenu.push(
+      listeParticipantes(seules.length > 1 ? "Viennent seules, comme toi" : "Vient seule, comme toi", seules),
+      creer("p", "participantes-note", "Retrouvez-vous à l'entrée.")
+    );
+  } else if (seule) {
+    contenu.push(creer("p", "participantes-note", "Tu es la première à venir seule. Les prochaines s'afficheront ici."));
+  }
+  if (autres.length) {
+    contenu.push(listeParticipantes(contenu.length ? "Les autres" : "Qui y va ?", autres));
+  } else if (!contenu.length) {
+    contenu.push(creer("p", "participantes-note", participe
+      ? "Il n'y a que toi pour l'instant. Les prochaines s'afficheront ici."
+      : "Personne pour l'instant. Lance-toi la première !"));
+  }
+  return contenu;
+}
+
+// Ouvre la liste des participantes au survol, au toucher, à l'appui long ou au clavier.
+function brancherParticipantes(declencheur, identifiant, lireEtat) {
+  const panneau = creer("div", "participantes");
+  panneau.popover = "auto";
+  panneau.setAttribute("role", "dialog");
+  panneau.setAttribute("aria-label", "Qui y va ?");
+  declencheur.setAttribute("aria-haspopup", "dialog");
+  declencheur.setAttribute("aria-expanded", "false");
+  let minuterie = null;
+  let hauteur = 0;
+  const ouvert = () => panneau.isConnected && panneau.matches(":popover-open");
+
+  // Le menu s'ouvre du côté où il y a le plus de place.
+  function placer() {
+    const cadre = declencheur.getBoundingClientRect();
+    hauteur = cadre.top;
+    const dessous = window.innerHeight - cadre.bottom;
+    const versLeBas = dessous >= Math.min(320, cadre.top);
+    panneau.style.top = versLeBas ? `${cadre.bottom + 4}px` : "auto";
+    panneau.style.bottom = versLeBas ? "auto" : `${window.innerHeight - cadre.top + 4}px`;
+    panneau.style.maxHeight = `${Math.min(360, (versLeBas ? dessous : cadre.top) - 16)}px`;
+    panneau.style.left = `${Math.max(12, Math.min(cadre.left, window.innerWidth - panneau.offsetWidth - 12))}px`;
+  }
+
+  async function ouvrir(auClavier = false) {
+    clearTimeout(minuterie);
+    if (ouvert()) {
+      return;
+    }
+    // Dans une fenêtre déjà ouverte (profil), le menu doit en faire partie pour rester cliquable.
+    (declencheur.closest("dialog") || document.body).appendChild(panneau);
+    panneau.replaceChildren(creer("p", "participantes-note", "Chargement…"));
+    panneau.showPopover();
+    placer();
+    try {
+      const reponse = await appeler(`/api/evenements/${identifiant}/participantes`);
+      panneau.replaceChildren(...contenuParticipantes(reponse, lireEtat()));
+    } catch (erreur) {
+      panneau.replaceChildren(creer("p", "participantes-note", erreur.message));
+    }
+    const premiere = panneau.querySelector("a");
+    if (auClavier && premiere) {
+      premiere.focus();
+    }
+  }
+
+  function fermer() {
+    clearTimeout(minuterie);
+    if (ouvert()) {
+      panneau.hidePopover();
+    }
+  }
+
+  // Le menu ne suit pas la page : il se ferme si la carte s'éloigne.
+  function fermerSiDefilement() {
+    if (Math.abs(declencheur.getBoundingClientRect().top - hauteur) > 16) {
+      fermer();
+    }
+  }
+
+  function plusTard(action, delai) {
+    clearTimeout(minuterie);
+    minuterie = setTimeout(action, delai);
+  }
+
+  panneau.addEventListener("toggle", ({ newState }) => {
+    const estOuvert = newState === "open";
+    declencheur.setAttribute("aria-expanded", String(estOuvert));
+    if (estOuvert) {
+      window.addEventListener("scroll", fermerSiDefilement, true);
+    } else {
+      window.removeEventListener("scroll", fermerSiDefilement, true);
+      panneau.remove();
+    }
+  });
+
+  // À la souris : il suffit de passer dessus, puis d'aller dans le menu.
+  [declencheur, panneau].forEach((zone) => {
+    zone.addEventListener("pointerenter", ({ pointerType }) => {
+      if (pointerType === "mouse") {
+        plusTard(() => ouvrir(), DELAI_SURVOL);
+      }
+    });
+    zone.addEventListener("pointerleave", ({ pointerType }) => {
+      if (pointerType === "mouse") {
+        plusTard(fermer, 2 * DELAI_SURVOL);
+      }
+    });
+  });
+
+  // Au doigt : un appui long, ou un simple toucher (le clic, qui sert aussi au clavier).
+  declencheur.addEventListener("pointerdown", ({ pointerType }) => {
+    if (pointerType !== "mouse") {
+      plusTard(() => ouvrir(), APPUI_LONG);
+    }
+  });
+  declencheur.addEventListener("pointercancel", () => clearTimeout(minuterie));
+  declencheur.addEventListener("contextmenu", (evenement) => evenement.preventDefault());
+  declencheur.addEventListener("click", ({ detail }) => ouvrir(detail === 0));
+}
+
 function blocEvenement(donnees) {
   const { evenement } = donnees;
   const bloc = creer("div", evenement.officiel ? "bloc-evenement officiel" : "bloc-evenement");
@@ -321,33 +464,58 @@ function blocEvenement(donnees) {
   const pied = creer("div", "bloc-pied");
   const participer = creer("button", "bouton-principal");
   participer.type = "button";
-  const compteur = creer("p", "compteur-filles");
+  const seule = creer("button", "bouton-seule");
+  seule.type = "button";
+  const compteur = creer("button", "compteur-filles");
+  compteur.type = "button";
   const actualiser = () => {
     const n = evenement.participantes;
     const libelle = evenement.officiel ? "J'y vais" : "Je suis intéressée";
     participer.replaceChildren(icone(evenement.participe ? "check" : evenement.officiel ? "confetti" : "star"), creer("span", "", libelle));
     participer.classList.toggle("choisi", evenement.participe);
     participer.setAttribute("aria-pressed", String(evenement.participe));
-    const suite = evenement.officiel
+    let suite = evenement.officiel
       ? (n > 1 ? " filles y vont" : " fille y va")
       : (n > 1 ? " intéressées" : " intéressée");
-    compteur.replaceChildren(creer("b", "", String(n)), document.createTextNode(suite));
+    if (evenement.seules) {
+      suite += ` · ${evenement.seules} ${evenement.seules > 1 ? "viennent seules" : "vient seule"} aussi`;
+    }
+    // La flèche reste collée au dernier mot quand le texte passe à la ligne.
+    const coupure = suite.lastIndexOf(" ") + 1;
+    const fin = creer("span", "compteur-fin", `${suite.slice(coupure)} `);
+    fin.appendChild(icone("chevron-down"));
+    const texte = creer("span");
+    texte.append(creer("b", "", String(n)), suite.slice(0, coupure), fin);
+    compteur.replaceChildren(texte);
+    seule.replaceChildren(icone(evenement.seule ? "check" : "user"), creer("span", "", "Je viens seule"));
+    seule.classList.toggle("choisi", evenement.seule);
+    seule.setAttribute("aria-pressed", String(evenement.seule));
   };
-  participer.addEventListener("click", async () => {
+  const envoyer = async (action, method) => {
     participer.disabled = true;
+    seule.disabled = true;
     try {
-      Object.assign(evenement, await appeler(`/api/evenements/${donnees.id}/participation`, {
-        method: evenement.participe ? "DELETE" : "PUT",
-      }));
+      const reponse = await appeler(`/api/evenements/${donnees.id}/${action}`, { method });
+      Object.assign(evenement, reponse.evenement || reponse);
       actualiser();
     } catch (erreur) {
       afficherMessage(erreur.message);
     } finally {
       participer.disabled = false;
+      seule.disabled = false;
     }
-  });
+  };
+  participer.addEventListener("click", () => envoyer("participation", evenement.participe ? "DELETE" : "PUT"));
+  // Ne plus venir seule, c'est toujours venir : seul l'autre bouton annule.
+  seule.addEventListener("click", () => (evenement.seule ? envoyer("participation", "PUT") : envoyer("seule", "PUT")));
+  const actions = creer("div", "bloc-actions");
+  actions.appendChild(participer);
+  if (quand > new Date()) {
+    actions.appendChild(seule);
+  }
+  pied.append(actions, compteur);
   actualiser();
-  pied.append(participer, compteur);
+  brancherParticipantes(compteur, donnees.id, () => evenement);
   bloc.appendChild(pied);
   return bloc;
 }

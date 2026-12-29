@@ -6,15 +6,25 @@
   "profil": ("profils", "Chercher un profil"),
 } %}
 {% set genre_loupe, libelle_loupe = loupes.get(page_active, (none, "Rechercher")) %}
+{# Sur une page où l'on arrive depuis une autre, « retour » est l'adresse de secours de la flèche (voir commun.js). #}
+{% macro fleche(classe="") %}
+{% if retour %}
+<a class="bouton-rond retour {{ classe }}" href="{{ retour }}" data-revenir aria-label="Revenir en arrière" title="Revenir en arrière"><i class="ti ti-arrow-left"></i></a>
+{% endif %}
+{% endmacro %}
 {% if sans_entete %}
+{{ fleche("retour-flottant") }}
 <button class="bouton-rond burger-flottant" id="burger" type="button" aria-label="Ouvrir le menu">
   <i class="ti ti-menu-2"></i>
 </button>
 {% else %}
 <header class="entete">
-  <button class="bouton-rond" id="burger" type="button" aria-label="Ouvrir le menu">
-    <i class="ti ti-menu-2"></i>
-  </button>
+  <div class="entete-gauche">
+    {{ fleche() }}
+    <button class="bouton-rond" id="burger" type="button" aria-label="Ouvrir le menu">
+      <i class="ti ti-menu-2"></i>
+    </button>
+  </div>
   <a class="logo" href="{{ url_for('accueil.page_accueil') }}">AURÉA</a>
   <div class="entete-actions">
     {% if page_active == "garde-robe" %}

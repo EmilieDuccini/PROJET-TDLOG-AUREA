@@ -23,6 +23,11 @@
   text-align: right;
 }
 
+.garde-robe-tete h1:only-child {
+  grid-column: 1 / -1;
+  text-align: left;
+}
+
 .recherche-vetement {
   display: grid;
   gap: 10px;
@@ -317,10 +322,6 @@
   color: var(--color-border);
 }
 
-.fiche > .bouton-discret {
-  align-self: flex-start;
-}
-
 .fiche-image {
   display: grid;
   place-items: center;
@@ -500,10 +501,5 @@
     grid-template-columns: 1fr 1fr;
     align-items: start;
     gap: 18px 36px;
-  }
-
-  .fiche > .bouton-discret {
-    grid-column: 1 / -1;
-    justify-self: start;
   }
 }

@@ -594,27 +594,6 @@ button.fenetre:hover .fenetre-vitre {
   margin-left: -10px;
 }
 
-.bouton-seule {
-  display: flex;
-  flex: none;
-  align-items: center;
-  gap: 6px;
-  min-height: 46px;
-  padding: 0 18px;
-  border: 2px solid var(--color-link);
-  border-radius: 23px;
-  background: none;
-  color: var(--color-link);
-  font-size: 15px;
-  font-weight: var(--font-weight-bold);
-}
-
-.bouton-seule.choisi {
-  border-color: var(--color-secondary-light);
-  background: var(--color-secondary-light);
-  color: #FFFFFF;
-}
-
 /* ---------- Les tenues ---------- */
 
 .portant {

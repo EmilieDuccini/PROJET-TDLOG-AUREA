@@ -177,7 +177,8 @@
   box-shadow: var(--verre-reflet);
 }
 
-.burger-flottant {
+.burger-flottant,
+.retour-flottant {
   position: fixed;
   top: 12px;
   left: max(12px, calc(50% - var(--page-width) / 2 + 12px));
@@ -324,8 +325,42 @@
   text-decoration: none;
 }
 
-.burger-flottant {
+.burger-flottant,
+.retour-flottant {
   position: fixed;
+}
+
+.retour-flottant ~ .burger-flottant {
+  left: max(60px, calc(50% - var(--page-width) / 2 + 60px));
+}
+
+.entete-gauche {
+  display: flex;
+  gap: 4px;
+}
+
+@media (min-width: 900px) {
+  .entete-gauche {
+    margin-right: auto;
+  }
+
+  .entete .retour,
+  .retour-flottant {
+    width: 44px;
+    height: 44px;
+    border-color: var(--verre-bord);
+    background: var(--verre-fond);
+    font-size: 22px;
+  }
+
+  .retour-flottant {
+    top: 10px;
+    left: calc(var(--sidebar-width) + 28px);
+  }
+
+  .page:has(.entete .retour) .creer-entete {
+    left: calc(var(--sidebar-width) + 82px);
+  }
 }
 
 .barre {

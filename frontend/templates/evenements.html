@@ -13,13 +13,15 @@
 
 <header class="titre-page">
   <h1>Événements</h1>
-  <p>Les sorties entre nous et les soirées des écoles, de la plus proche à la plus lointaine.</p>
+  <p>Les sorties entre nous et les soirées des écoles, de la plus proche à la plus lointaine. Tu viens seule ? Dis-le : celles qui viennent seules se voient entre elles, pour se retrouver à l'entrée.</p>
   <div class="puces">
     <button class="puce active" type="button" aria-pressed="true" data-fil="{{ url_for('evenements.api_evenements') }}">Tout</button>
     <button class="puce" type="button" aria-pressed="false" data-fil="{{ url_for('evenements.api_evenements', genre='soirees') }}">Soirées officielles</button>
     <button class="puce" type="button" aria-pressed="false" data-fil="{{ url_for('evenements.api_evenements', genre='entre-nous') }}">Entre nous</button>
     <button class="puce" type="button" aria-pressed="false" data-fil="{{ url_for('evenements.api_evenements', genre='mes-amies') }}"
             data-vide="Aucune de tes amies ne s'est encore dite intéressée. Lance-toi la première !">Mes amies y vont</button>
+    <button class="puce" type="button" aria-pressed="false" data-fil="{{ url_for('evenements.api_evenements', genre='seule') }}"
+            data-vide="Quand tu touches « Je viens seule » sous une sortie, elle apparaît ici, avec les autres filles qui viennent seules.">Je viens seule</button>
   </div>
 </header>
 <main class="fil" id="fil" data-api="{{ url_for('evenements.api_evenements') }}" data-vide="Aucun événement à venir."></main>

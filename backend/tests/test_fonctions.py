@@ -96,7 +96,7 @@ class TestFonctions(unittest.TestCase):
         reponse = self.lea.put(f"/api/evenements/{soiree}/participation").get_json()
         self.assertEqual(reponse["participantes"], 2)
         reponse = self.lea.delete(f"/api/evenements/{soiree}/participation").get_json()
-        self.assertEqual(reponse, {"participe": False, "participantes": 1})
+        self.assertEqual(reponse, {"participe": False, "participantes": 1, "seule": False, "seules": 0})
         soirees = self.lea.get("/api/evenements?genre=soirees").get_json()["posts"]
         self.assertEqual([p["id"] for p in soirees], [soiree])
         self.assertEqual(len(self.fil(self.lea)), 2)
@@ -180,6 +180,27 @@ class TestFonctions(unittest.TestCase):
         self.assertEqual((len(resultat["vetements"]), len(resultat["publications"])), (1, 1))
         self.assertEqual(self.ines.get("/api/recherche?q=ines").get_json()["profils"][0]["auteur"], "Inès Beta")
 
+    def test_fleche_pour_revenir(self):
+        """Une page ouverte depuis une autre a une flèche, sans texte ; un onglet du menu n'en a pas."""
+        a_moi, a_elle = [self.vetement(client).get_json()["id"] for client in (self.zoe, self.ines)]
+        autre = f"/profil/{self.ids[1]}"
+        soiree = self.publier(self.zoe, type="evenement", titre="Quiz", lieu="Lyon", date="2099-01-10T20:00")
+        self.zoe.post("/rencontres/photos/suite")
+        self.zoe.put("/api/interets/recherche", json={"choix": []})
+        for adresse, secours in (
+            (f"/publication/{soiree}", "/fil"), (autre, "/accueil"), (f"{autre}?depuis=rencontres", "/rencontres"),
+            (f"/garde-robe/{a_moi}", "/profil#garde-robe"), (f"/garde-robe/{a_elle}", "/garde-robe/vitrine"),
+            ("/garde-robe/vitrine", "/garde-robe"), ("/garde-robe/demandes", "/garde-robe"),
+            ("/entraide/coups-de-main", "/entraide"), ("/rencontres/amies", "/rencontres"),
+            ("/recherche", "/accueil"), ("/contact", "/accueil"), ("/publication/999", "/accueil"),
+        ):
+            page = self.zoe.get(adresse).text
+            self.assertEqual(page.count("data-revenir"), 1, adresse)
+            self.assertIn(f'href="{secours}" data-revenir', page, adresse)
+            self.assertIn('<i class="ti ti-arrow-left"></i></a>', page, adresse)
+        for adresse in ("/accueil", "/fil", "/evenements", "/entraide", "/garde-robe", "/rencontres", "/profil"):
+            self.assertNotIn("data-revenir", self.zoe.get(adresse).text, adresse)
+
     def test_recherche_selon_l_onglet(self):
         def page(adresse):
             return self.zoe.get(adresse).text
@@ -190,7 +211,7 @@ class TestFonctions(unittest.TestCase):
             cible = page(f"/recherche?genre={genre}")
             self.assertIn(f'data-cible="{genre}"', cible)
             self.assertNotIn("data-genre=", cible)
-            self.assertIn(f'href="{adresse}"><i class="ti ti-arrow-left">', cible)
+            self.assertIn(f'href="{adresse}" data-revenir', cible)
         for adresse in ("/garde-robe", "/garde-robe/vitrine", "/garde-robe/demandes"):
             self.assertIn('href="/garde-robe/vitrine#chercher"', page(adresse), adresse)
         self.zoe.post("/rencontres/photos/suite")

@@ -51,11 +51,11 @@
 
 {% block contenu %}
 {% set page_active = "entraide" %}
+{% set retour = url_for("entraide.page_entraide") %}
 {% include "_navigation.html" %}
 
 <main class="echanges">
   <header class="echanges-titre">
-    <a class="bouton-discret" href="{{ url_for('entraide.page_entraide') }}"><i class="ti ti-arrow-left"></i>Entraide</a>
     <h1>Mes coups de main</h1>
   </header>
   <nav class="onglets" role="tablist" aria-label="Mes coups de main">

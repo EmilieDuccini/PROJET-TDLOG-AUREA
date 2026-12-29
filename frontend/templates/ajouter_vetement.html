@@ -10,7 +10,7 @@
 {% block contenu %}
 <main class="publier-page">
   <header class="publier-entete">
-    <a class="publier-fermer" href="{{ url_for('garde_robe.page_armoire') }}" aria-label="Annuler"><i class="ti ti-x"></i></a>
+    <a class="publier-fermer" href="{{ url_for('garde_robe.page_armoire') }}" data-revenir aria-label="Annuler"><i class="ti ti-x"></i></a>
     <h1>Ajouter un vêtement</h1>
     <button class="publier-envoyer" id="envoyer" type="button" disabled>Publier</button>
   </header>

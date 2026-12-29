@@ -78,6 +78,7 @@ def details(ligne):
             "avec_bouton": bool(ligne["avec_bouton"]),
             "participantes": ligne["nb_participantes"],
             "participe": bool(ligne["participe"]),
+            **evenements.etat_seule(ligne["id"], session.get("utilisatrice_id")),
             "amies": [
                 amie["nom"].split()[0]
                 for amie in evenements.lister_amies(ligne["id"], session.get("utilisatrice_id"))

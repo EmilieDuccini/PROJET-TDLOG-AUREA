@@ -11,7 +11,7 @@
 {% set retours = {"classique": url_for("accueil.page_fil"), "evenement": url_for("evenements.page_evenements"), "entraide": url_for("entraide.page_entraide")} %}
 <main class="publier-page">
   <header class="publier-entete">
-    <a class="publier-fermer" href="{{ retours[type_post] }}" aria-label="Annuler"><i class="ti ti-x"></i></a>
+    <a class="publier-fermer" href="{{ retours[type_post] }}" data-revenir aria-label="Annuler"><i class="ti ti-x"></i></a>
     <h1>{{ {"classique": "Nouvelle publication", "evenement": "Nouvel événement", "entraide": "Demander de l'aide"}[type_post] }}</h1>
     <button class="publier-envoyer" id="envoyer" type="button" disabled>Publier</button>
   </header>

@@ -615,6 +615,33 @@
 
 .bloc-evenement .bloc-pied {
   grid-column: 1 / -1;
+  container-type: inline-size;
+}
+
+/* Les deux boutons restent toujours côte à côte : ils se resserrent quand la carte est étroite. */
+.bloc-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+}
+
+@container (max-width: 340px) {
+  .bloc-actions .bouton-principal {
+    gap: 6px;
+    padding-inline: 14px;
+    font-size: 13px;
+  }
+
+  .bloc-actions .bouton-seule {
+    padding-inline: 10px;
+  }
+}
+
+@container (max-width: 285px) {
+  .bloc-actions .ti {
+    display: none;
+  }
 }
 
 .bloc-entraide .bloc-pied {
@@ -622,7 +649,15 @@
 }
 
 .compteur-filles {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 0;
   font-size: var(--font-size-sm);
+}
+
+.compteur-fin {
+  white-space: nowrap;
 }
 
 .compteur-filles b {

@@ -9,11 +9,11 @@
 
 {% block contenu %}
 {% set page_active = "garde-robe" %}
+{% set retour = url_for("garde_robe.page_armoire") %}
 {% include "_navigation.html" %}
 
 <main class="garde-robe">
   <header class="garde-robe-tete">
-    <a class="bouton-discret" href="{{ url_for('garde_robe.page_armoire') }}"><i class="ti ti-arrow-left"></i>L'armoire</a>
     <h1>Vitrine</h1>
   </header>
   <form class="recherche-vetement" id="filtres">

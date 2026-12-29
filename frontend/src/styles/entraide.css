@@ -211,17 +211,9 @@
   padding: 12px 14px 90px;
 }
 
-.echanges-titre {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-}
-
 .echanges-titre h1 {
   font-family: var(--font-heading);
   font-size: 24px;
-  text-align: right;
 }
 
 .echange {

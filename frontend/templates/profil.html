@@ -17,13 +17,11 @@
 
 {% block contenu %}
 {% set page_active = "profil" if est_moi else "" %}
+{% set retour = "" if est_moi else url_for("rencontres.page_rencontres" if depuis_rencontres else "accueil.page_accueil") %}
 {% set sans_entete = True %}
 {% include "_navigation.html" %}
 
 <main class="profil{{ ' depuis-rencontres' if depuis_rencontres }}">
-  {% if not est_moi %}
-  <a class="profil-fermer" id="fermer-profil" href="{{ url_for('rencontres.page_rencontres') if depuis_rencontres else url_for('accueil.page_accueil') }}" aria-label="Fermer le profil" title="Fermer">&times;</a>
-  {% endif %}
   {% if not est_moi %}
   <button class="profil-options" id="profil-options" type="button" aria-label="Plus d'options"
           data-identifiant="{{ identifiant }}" data-nom="{{ nom }}" data-sourdine="{{ 'oui' if en_sourdine else 'non' }}">

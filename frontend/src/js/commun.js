@@ -329,3 +329,27 @@ function carteVetement(donnees) {
   );
   return lien;
 }
+
+// ---------- La flèche « Revenir en arrière » ----------
+
+// Pages où revenir n'aurait pas de sens : on vient de se connecter ou d'envoyer un formulaire.
+const SANS_RETOUR = ["/connexion", "/inscription", "/publier", "/garde-robe/ajouter"];
+
+function peutRevenir() {
+  if (!document.referrer || window.history.length < 2) {
+    return false;
+  }
+  const { origin, pathname } = new URL(document.referrer);
+  return origin === window.location.origin && !SANS_RETOUR.includes(pathname);
+}
+
+// On retourne sur la page d'où l'on vient, là où on l'avait laissée. Si on est arrivée
+// directement ici (lien partagé, nouvel onglet), le lien mène à la page qui contient celle-ci.
+document.querySelectorAll("[data-revenir]").forEach((lien) => {
+  lien.addEventListener("click", (evenement) => {
+    if (peutRevenir()) {
+      evenement.preventDefault();
+      window.history.back();
+    }
+  });
+});

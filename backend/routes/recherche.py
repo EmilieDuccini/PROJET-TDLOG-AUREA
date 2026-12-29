@@ -15,22 +15,22 @@ COMPLET = 40
 # Rencontres n'est pas là (pas de loupe), ni Garde-robe (sa vitrine a déjà sa recherche).
 CIBLES = {
     "publications": {
-        "onglet": "fil", "page": "accueil.page_fil", "retour": "Le fil",
+        "onglet": "fil", "page": "accueil.page_fil",
         "titre": "Chercher une publication", "exemple": "Un mot, un prénom…",
         "idees": ("stage", "chantier", "lecture", "course"),
     },
     "evenements": {
-        "onglet": "evenements", "page": "evenements.page_evenements", "retour": "Événements",
+        "onglet": "evenements", "page": "evenements.page_evenements",
         "titre": "Chercher un événement", "exemple": "Une soirée, une ville, une école…",
         "idees": ("soirée", "gala", "escalade", "salsa", "Paris"),
     },
     "entraide": {
-        "onglet": "entraide", "page": "entraide.page_entraide", "retour": "Entraide",
+        "onglet": "entraide", "page": "entraide.page_entraide",
         "titre": "Chercher dans l'entraide", "exemple": "Une perceuse, une relecture…",
         "idees": ("raclette", "stage", "perceuse", "plantes"),
     },
     "profils": {
-        "onglet": "profil", "page": "profil.page_profil", "retour": "Mon profil",
+        "onglet": "profil", "page": "profil.page_profil",
         "titre": "Chercher un profil", "exemple": "Un prénom, une école…",
         "idees": ("ENPC", "Centrale", "Mines", "ENSTA", "Polytechnique"),
     },

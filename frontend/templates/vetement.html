@@ -10,14 +10,10 @@
 
 {% block contenu %}
 {% set page_active = "garde-robe" %}
+{% set retour = url_for("profil.page_profil") ~ "#garde-robe" if vetement.a_moi else url_for("garde_robe.page_vitrine") %}
 {% include "_navigation.html" %}
 
 <main class="garde-robe fiche">
-  {% if vetement.a_moi %}
-  <a class="bouton-discret" href="{{ url_for('profil.page_profil') }}#garde-robe"><i class="ti ti-arrow-left"></i>Mes vêtements</a>
-  {% else %}
-  <a class="bouton-discret" href="{{ url_for('garde_robe.page_vitrine') }}"><i class="ti ti-arrow-left"></i>Vitrine</a>
-  {% endif %}
   <div class="fiche-image">
     {% if vetement.photo %}
     <img src="{{ vetement.photo }}" alt="{{ vetement.titre }}">

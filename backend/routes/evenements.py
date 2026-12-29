@@ -5,7 +5,8 @@ from flask import Blueprint, jsonify, render_template, request, session
 from modeles import evenement, post
 from routes.accueil import vers_json
 from routes.outils import exiger_connexion
-from routes.residence import pied_de_sortie
+from routes.rencontres import identite
+from routes.residence import pied_de_sortie, visage
 
 bp = Blueprint("evenements", __name__)
 bp.before_request(exiger_connexion)
@@ -15,6 +16,7 @@ FILTRES = {
     "soirees": {"officiel": 1},
     "entre-nous": {"officiel": 0},
     "mes-amies": {"avec_amies": True},
+    "seule": {"seule": True},
 }
 
 
@@ -43,6 +45,35 @@ def trouver_evenement(identifiant):
     return ligne, None
 
 
+def etat(identifiant, moi, participe):
+    """Ce qui change sur la carte de l'événement après un clic."""
+    return {
+        "participe": participe,
+        "participantes": evenement.compter(identifiant),
+        **evenement.etat_seule(identifiant, moi),
+    }
+
+
+def vers_visages(personnes):
+    return [{**visage(personne), "ecole": identite(personne)["ecole"]} for personne in personnes]
+
+
+@bp.get("/api/evenements/<int:identifiant>/participantes")
+def participantes(identifiant):
+    """Le menu ouvert depuis le nombre d'intéressées : qui vient, avec un lien vers chaque profil.
+
+    Celles qui viennent seules ne sont mises à part que pour une fille qui vient seule aussi.
+    """
+    moi = session["utilisatrice_id"]
+    _, erreur = trouver_evenement(identifiant)
+    if erreur:
+        return erreur
+    seules = evenement.lister_seules(identifiant, moi)
+    deja_citees = {personne["id"] for personne in seules}
+    autres = [p for p in evenement.lister_autres(identifiant, moi) if p["id"] not in deja_citees]
+    return jsonify({"seules": vers_visages(seules), "autres": vers_visages(autres)})
+
+
 @bp.route("/api/evenements/<int:identifiant>/participation", methods=["PUT", "DELETE"])
 def participer(identifiant):
     moi = session["utilisatrice_id"]
@@ -54,7 +85,7 @@ def participer(identifiant):
         evenement.participer(identifiant, moi)
     else:
         evenement.ne_plus_participer(identifiant, moi)
-    return jsonify({"participe": participe, "participantes": evenement.compter(identifiant)})
+    return jsonify(etat(identifiant, moi, participe))
 
 
 @bp.route("/api/evenements/<int:identifiant>/seule", methods=["PUT", "DELETE"])
@@ -64,8 +95,10 @@ def venir_seule(identifiant):
     ligne, erreur = trouver_evenement(identifiant)
     if erreur:
         return erreur
-    if request.method == "PUT":
+    participe = request.method == "PUT"
+    if participe:
         evenement.venir_seule(identifiant, moi)
     else:
         evenement.ne_plus_participer(identifiant, moi)
-    return jsonify(pied_de_sortie(ligne, moi))
+    # L'accueil et les cartes n'affichent pas la même chose : chacun prend sa partie.
+    return jsonify({"sortie": pied_de_sortie(ligne, moi), "evenement": etat(identifiant, moi, participe)})

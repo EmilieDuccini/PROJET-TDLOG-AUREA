@@ -9,6 +9,7 @@
 
 {% block contenu %}
 {% set page_active = "" %}
+{% set retour = url_for("accueil.page_fil") %}
 {% include "_navigation.html" %}
 
 <main class="fil" id="publication" data-identifiant="{{ identifiant }}"></main>

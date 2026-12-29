@@ -10,12 +10,12 @@
 
 {% block contenu %}
 {% set page_active = cible.onglet if cible else "recherche" %}
+{% set retour = url_for(cible.page if cible else "accueil.page_accueil") %}
 {% include "_navigation.html" %}
 
 <main class="recherche{{ ' ciblee' if cible }}">
   {% if cible %}
   <header class="recherche-tete">
-    <a class="bouton-discret" href="{{ url_for(cible.page) }}"><i class="ti ti-arrow-left"></i>{{ cible.retour }}</a>
     <h1>{{ cible.titre }}</h1>
   </header>
   {% endif %}
