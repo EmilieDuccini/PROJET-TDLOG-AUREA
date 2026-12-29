@@ -15,10 +15,8 @@
 
 <main class="rencontres">
   <h1 class="visuel-cache">Rencontres</h1>
-  <nav class="rencontres-liens" aria-label="Rencontres">
-    <a class="bouton-discret" href="{{ url_for('rencontres.page_amies') }}"><i class="ti ti-heart-handshake"></i>Mes amies{% if nouvelles_rencontres %}<span class="pastille">{{ nouvelles_rencontres }}</span>{% endif %}</a>
-    <a class="bouton-discret" href="{{ url_for('rencontres.page_photos') }}"><i class="ti ti-camera"></i>Mes photos</a>
-    <a class="bouton-discret" href="{{ url_for('interets.page_questions') }}" title="{{ 'Continuer mes réponses' if questions_restantes else 'Modifier mes réponses' }}"><i class="ti ti-sparkles"></i>Mes goûts{% if questions_restantes %}<span class="pastille">{{ questions_restantes }}</span>{% endif %}</a>
+  <nav class="rencontres-liens" aria-label="Amitiés">
+    <a class="bouton-discret" href="{{ url_for('rencontres.page_amies') }}"><i class="ti ti-heart-handshake"></i>Amitiés{% if nouvelles_rencontres %}<span class="pastille">{{ nouvelles_rencontres }}</span>{% endif %}</a>
   </nav>
 
   <section class="pile" id="pile" aria-label="Profils à découvrir"></section>

@@ -1,5 +1,5 @@
 // Choix sur un profil et petite fête quand deux personnes se choisissent.
-// Partagé par la pile de Rencontres, la page « Mes amies » et le profil.
+// Partagé par la pile de Rencontres, la page « Amitiés » et le profil.
 const mouvementReduit = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 function envoyerChoix(identifiant, choix) {

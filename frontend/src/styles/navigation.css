@@ -282,52 +282,13 @@
 }
 
 @media (max-width: 899.98px) {
-  .tiroir {
-    overflow: hidden;
-  }
-
   .menu {
-    overflow: visible;
-    border-right: 0;
+    border-right-color: var(--color-line);
     transform: translateX(-100vw);
   }
 
   .tiroir.ouvert .menu {
     transform: none;
-  }
-
-  .menu::before,
-  .menu::after {
-    content: "";
-    position: absolute;
-    top: -160px;
-    left: 100%;
-    width: 30px;
-    height: calc(100% + 320px);
-    pointer-events: none;
-    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='30' height='160' viewBox='0 0 30 160'%3E%3Cpath d='M0 0H12C24 20 24 60 12 80C0 100 0 140 12 160H0Z'/%3E%3C/svg%3E") repeat-y 0 0 / 30px 160px;
-    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='30' height='160' viewBox='0 0 30 160'%3E%3Cpath d='M0 0H12C24 20 24 60 12 80C0 100 0 140 12 160H0Z'/%3E%3C/svg%3E") repeat-y 0 0 / 30px 160px;
-    animation: onde 7s linear infinite paused;
-  }
-
-  .menu::before {
-    left: calc(100% + 1.5px);
-    background: var(--color-line);
-  }
-
-  .menu::after {
-    background: var(--color-primary);
-  }
-
-  .tiroir.ouvert .menu::before,
-  .tiroir.ouvert .menu::after {
-    animation-play-state: running;
-  }
-}
-
-@keyframes onde {
-  to {
-    transform: translateY(160px);
   }
 }
 
@@ -372,8 +333,9 @@
   bottom: 0;
   left: 50%;
   z-index: var(--z-index-sticky);
-  display: flex;
-  justify-content: space-around;
+  display: grid;
+  grid-template-columns: 1fr 72px 1fr;
+  justify-items: center;
   width: min(100%, var(--page-width));
   padding: 38px 10px calc(16px + env(safe-area-inset-bottom));
   background: linear-gradient(transparent, var(--color-primary) 50%);
@@ -382,12 +344,13 @@
 }
 
 .barre-lien {
-  position: relative;
   display: grid;
   place-items: center;
-  width: 52px;
+  align-content: center;
+  min-width: 88px;
   height: 52px;
-  font-size: 26px;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
   text-decoration: none;
   pointer-events: auto;
   transition: scale var(--duree-rapide) var(--doux);
@@ -397,17 +360,17 @@
   scale: 0.88;
 }
 
-.barre-lien:nth-of-type(2) {
-  margin-right: 72px;
+.barre-lien i {
+  font-size: 25px;
+}
+
+/* La colonne du milieu est laissée libre pour le bouton « + ». */
+.barre-lien:last-of-type {
+  grid-column: 3;
 }
 
 .barre-lien.actif {
   color: var(--color-accent-light);
-}
-
-.barre-lien .point {
-  top: 8px;
-  right: 8px;
 }
 
 .barre,
@@ -485,4 +448,221 @@
 .bouton-rond .point {
   top: 5px;
   right: 3px;
+}
+
+.entete-actions {
+  display: flex;
+  gap: 4px;
+}
+
+.cloche-libelle {
+  display: none;
+}
+
+.cloche .point {
+  top: 6px;
+  right: 6px;
+}
+
+.cloche-panneau {
+  position: fixed;
+  inset: 68px 12px auto;
+  width: min(calc(var(--page-width) - 24px), calc(100vw - 24px));
+  max-width: none;
+  max-height: calc(100dvh - 88px);
+  margin: 0 auto;
+  padding: 0;
+  border: 0;
+  border-radius: 26px;
+  background: var(--color-primary-light);
+  box-shadow: 0 18px 50px rgba(18, 6, 32, 0.45);
+  color: var(--color-background);
+  overflow: auto;
+  animation: cloche-descend var(--duree) var(--doux);
+}
+
+.cloche-panneau::backdrop {
+  background: rgba(18, 6, 32, 0.62);
+  animation: voile-apparait var(--duree) var(--doux);
+}
+
+.cloche-panneau header {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 8px 4px 18px;
+  background: var(--color-primary-light);
+}
+
+.cloche-panneau h2 {
+  font-family: var(--font-heading);
+  font-size: 25px;
+  line-height: 1.15;
+}
+
+.cloche-panneau h3 {
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: var(--border-width-thin) solid var(--color-tertiary-light);
+  font-size: 15px;
+  color: var(--color-border);
+}
+
+.cloche-fermer {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: 22px;
+}
+
+.cloche-corps {
+  padding: 0 18px 18px;
+}
+
+.avis-liste {
+  list-style: none;
+}
+
+.avis {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 64px;
+  margin: 0 -8px;
+  padding: 6px 8px;
+  border-radius: var(--radius-lg);
+  text-decoration: none;
+}
+
+.avis:hover {
+  background: var(--color-tertiary);
+}
+
+.avis-visages {
+  display: flex;
+  flex: none;
+  min-width: 62px;
+}
+
+.avis-visages .avatar {
+  width: 38px;
+  height: 38px;
+  border: 2px solid var(--color-primary-light);
+  font-size: 13px;
+}
+
+.avis-visages .avatar + .avatar {
+  margin-left: -14px;
+}
+
+.avis-visages .avis-reste,
+.avis-visages .avis-icone {
+  background: var(--color-tertiary-light);
+  color: var(--color-background);
+}
+
+.avis-visages .avis-icone {
+  font-size: 18px;
+}
+
+.avis-texte {
+  flex: 1;
+  min-width: 0;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.avis-texte small {
+  display: block;
+  margin-top: 2px;
+  font-size: var(--font-size-sm);
+  color: var(--color-border);
+}
+
+.avis-point {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: var(--radius-full);
+  background: var(--color-accent-light);
+}
+
+.avis-invitation {
+  padding: 8px 0 4px;
+  color: var(--color-border);
+}
+
+.avis-invitation a {
+  color: var(--color-link);
+  font-weight: var(--font-weight-bold);
+}
+
+.avis-suite {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 48px;
+  margin-top: 12px;
+  border: 0;
+  border-radius: 24px;
+  background: var(--color-tertiary);
+  font-weight: var(--font-weight-bold);
+}
+
+.avis-suite i {
+  font-size: 20px;
+}
+
+@keyframes cloche-descend {
+  from {
+    opacity: 0;
+    translate: 0 -14px;
+  }
+}
+
+@media (min-width: 900px) {
+  .entete-actions {
+    gap: 10px;
+  }
+
+  .entete .cloche {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: auto;
+    height: 44px;
+    padding: 0 18px;
+    background: var(--color-tertiary);
+    font-size: var(--font-size-base);
+    font-weight: var(--font-weight-bold);
+  }
+
+  .cloche i {
+    font-size: 22px;
+  }
+
+  .cloche-libelle {
+    display: inline;
+  }
+
+  .cloche .point {
+    top: 9px;
+    right: auto;
+    left: 31px;
+  }
+
+  .cloche-panneau {
+    inset: 68px 28px auto auto;
+    width: 420px;
+    margin: 0;
+  }
 }

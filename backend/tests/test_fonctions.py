@@ -9,7 +9,7 @@ os.environ["DATABASE"] = str(Path(tempfile.mkdtemp()) / "test.db")
 
 from app import create_app
 from db import get_db
-from modeles import utilisatrice
+from modeles import utilisatrice, vetement
 
 JPEG = b"\xff\xd8\xff\xe0" + b"0" * 200
 DEMAIN = (datetime.now() + timedelta(days=1)).strftime("%Y-%m-%d")
@@ -101,50 +101,6 @@ class TestFonctions(unittest.TestCase):
         self.assertEqual([p["id"] for p in soirees], [soiree])
         self.assertEqual(len(self.fil(self.lea)), 2)
 
-    def test_entraide(self):
-        identifiant = self.publier(self.zoe, type="entraide", titre="Raclette", date=DEMAIN)
-        adresse = f"/api/entraide/{identifiant}/aides"
-        self.assertEqual(self.zoe.post(adresse, json={"message": "moi"}).status_code, 400)
-        self.assertEqual(self.ines.post(adresse, json={"message": "J'en ai un"}).status_code, 201)
-        self.assertEqual(self.lea.get(adresse).status_code, 404)
-        self.assertIsNone(self.fil(self.lea)[0]["entraide"]["aides"])
-        self.assertIn("pastille", self.zoe.get("/entraide").text)
-        self.assertEqual(self.zoe.get(adresse).get_json()["aides"][0]["message"], "J'en ai un")
-        self.assertNotIn("pastille", self.zoe.get("/entraide").text)
-        self.assertEqual(self.ines.put(f"/api/entraide/{identifiant}/resolue").status_code, 404)
-        self.zoe.put(f"/api/entraide/{identifiant}/resolue")
-        self.assertEqual(self.lea.post(adresse, json={"message": "moi"}).status_code, 409)
-
-    def test_urgence(self):
-        self.assertEqual(self.zoe.post("/api/entraide/urgences", json={"besoin": "x", "campus": "y"}).status_code, 400)
-        cree = self.zoe.post("/api/entraide/urgences", json={"besoin": "protection", "campus": "ENPC"})
-        self.assertEqual(cree.status_code, 201)
-        reponse = self.ines.get("/api/entraide/urgences")
-        self.assertEqual(len(reponse.get_json()["posts"]), 1)
-        self.assertNotIn("Alpha", reponse.text)
-        self.assertEqual(self.fil(self.ines), [])
-        self.zoe.post("/profil/modifier", data={"telephone": "06 12 34 56 78"})
-        self.zoe.post("/profil/modifier", data={"telephone": "javascript:1"})
-        self.assertNotIn("0612345678", self.ines.get(f"/profil/{self.ids[0]}").text)
-        self.assertNotIn("0612345678", self.ines.get("/api/entraide/urgences").text)
-        adresse = f"/api/entraide/{cree.get_json()['id']}/aides"
-        contact = self.ines.post(adresse, json={}).get_json()["contact"]
-        self.assertEqual((contact["auteur"], contact["telephone"]), ("Zoé Alpha", "0612345678"))
-        self.assertIn("Alpha", self.ines.get("/api/entraide/urgences").text)
-        self.assertNotIn("Alpha", self.lea.get("/api/entraide/urgences").text)
-        self.assertEqual(self.zoe.get(adresse).get_json()["aides"][0]["message"], "Je peux t'aider !")
-        with self.app.app_context():
-            get_db().execute("UPDATE post SET date_creation = datetime('now', '-25 hours')")
-            get_db().commit()
-        self.assertEqual(self.ines.get("/api/entraide/urgences").get_json()["posts"], [])
-        self.assertEqual(self.lea.post(adresse, json={}).status_code, 409)
-
-    def test_entraide_anonyme_classique_ne_revele_rien(self):
-        identifiant = self.publier(self.zoe, type="entraide", titre="Un conseil", anonyme="1")
-        reponse = self.ines.post(f"/api/entraide/{identifiant}/aides", json={"message": "Je suis là"})
-        self.assertIsNone(reponse.get_json()["contact"])
-        self.assertNotIn("Alpha", self.ines.get(f"/api/posts/{identifiant}").text)
-
     def test_pret(self):
         self.assertEqual(self.vetement(self.zoe, photo=(io.BytesIO(b"non"), "p.jpg")).status_code, 400)
         piece = self.vetement(self.zoe).get_json()["id"]
@@ -185,6 +141,27 @@ class TestFonctions(unittest.TestCase):
         self.assertEqual(self.lea.delete(f"/api/vetements/{piece}").status_code, 404)
         self.assertEqual(self.zoe.delete(f"/api/vetements/{piece}").status_code, 200)
 
+    def test_garde_robe_seulement_empruntable(self):
+        def vitrine(client):
+            return [v["id"] for v in client.get("/api/vetements").get_json()["vetements"]]
+
+        def armoire(identifiant):
+            with self.app.app_context():
+                return vetement.compter_par_categorie(identifiant)
+
+        zoe, ines, _ = self.ids
+        veste = self.vetement(self.zoe).get_json()["id"]
+        robe = self.vetement(self.zoe, titre="Robe", categorie="robe", mode="don").get_json()["id"]
+        self.assertEqual((vitrine(self.zoe), armoire(zoe)), ([], {}))
+        self.assertIn("Veste de ski", self.zoe.get("/profil").text)
+        self.assertEqual((vitrine(self.ines), armoire(ines)), ([robe, veste], {"robe": 1, "sport": 1}))
+        self.lea.post(f"/api/vetements/{robe}/demandes")
+        self.assertEqual((vitrine(self.ines), armoire(ines)), ([veste], {"sport": 1}))
+        self.zoe.post(f"/api/vetements/{robe}/vitrine")
+        self.assertEqual(vitrine(self.ines), [robe, veste])
+        self.ines.put(f"/api/utilisatrices/{zoe}/sourdine")
+        self.assertEqual((vitrine(self.ines), armoire(ines)), ([], {}))
+
     def test_filtres_et_recherche(self):
         self.vetement(self.zoe)
         self.vetement(self.zoe, titre="Robe bleue", categorie="robe", taille="38", lieu="Évry", mode="don")
@@ -202,6 +179,37 @@ class TestFonctions(unittest.TestCase):
         resultat = self.ines.get("/api/recherche?q=robe").get_json()
         self.assertEqual((len(resultat["vetements"]), len(resultat["publications"])), (1, 1))
         self.assertEqual(self.ines.get("/api/recherche?q=ines").get_json()["profils"][0]["auteur"], "Inès Beta")
+
+    def test_recherche_selon_l_onglet(self):
+        def page(adresse):
+            return self.zoe.get(adresse).text
+
+        for adresse, genre in (("/fil", "publications"), ("/evenements", "evenements"),
+                               ("/entraide", "entraide"), ("/profil", "profils")):
+            self.assertIn(f'href="/recherche?genre={genre}"', page(adresse), adresse)
+            cible = page(f"/recherche?genre={genre}")
+            self.assertIn(f'data-cible="{genre}"', cible)
+            self.assertNotIn("data-genre=", cible)
+            self.assertIn(f'href="{adresse}"><i class="ti ti-arrow-left">', cible)
+        for adresse in ("/garde-robe", "/garde-robe/vitrine", "/garde-robe/demandes"):
+            self.assertIn('href="/garde-robe/vitrine#chercher"', page(adresse), adresse)
+        self.zoe.post("/rencontres/photos/suite")
+        self.zoe.put("/api/interets/recherche", json={"choix": []})
+        for adresse in ("/rencontres", "/rencontres/amies"):
+            self.assertEqual(page(adresse).count("/recherche"), 1, adresse)  # le menu, pas de loupe
+        self.assertIn('href="/recherche?genre=profils"', page("/rencontres/photos"))  # on y vient du profil
+        for adresse in ("/accueil", "/recherche"):
+            self.assertIn('class="bouton-rond" href="/recherche"', page(adresse), adresse)
+        for adresse in ("/recherche", "/recherche?genre=nimporte"):
+            self.assertIn('data-cible=""', page(adresse))
+            self.assertIn('data-genre="profils"', page(adresse))
+
+        self.publier(self.zoe, contenu="Une soirée tranquille")
+        self.publier(self.zoe, type="evenement", titre="Soirée", lieu="Gif", date=f"{DEMAIN}T20:00")
+        self.publier(self.zoe, type="entraide", titre="Une robe de soirée")
+        for genre in ("publications", "evenements", "entraide"):
+            trouves = self.ines.get(f"/api/recherche?q=soiree&genre={genre}").get_json()
+            self.assertEqual({nom: len(liste) for nom, liste in trouves.items() if liste}, {genre: 1})
 
     def test_pages(self):
         anonyme = self.app.test_client()

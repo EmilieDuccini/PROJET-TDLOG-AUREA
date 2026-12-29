@@ -53,9 +53,8 @@ body:has(.ambiance),
 }
 
 .rencontres-liens .bouton-discret {
-  min-height: 38px;
-  padding: 6px 12px;
-  gap: 6px;
+  min-height: 42px;
+  padding: 8px 20px;
   white-space: nowrap;
 }
 
@@ -152,14 +151,20 @@ body:has(.ambiance),
   color: var(--color-accent-light);
 }
 
+/* L'ombre garde les repères lisibles sur une photo claire. */
 .carte-reperes {
   position: absolute;
-  top: 12px;
-  left: 16px;
-  right: 16px;
+  inset: 0 0 auto;
   z-index: 2;
   display: flex;
   gap: 5px;
+  padding: 12px 16px 44px;
+  background: linear-gradient(rgba(18, 5, 30, 0.62), rgba(18, 5, 30, 0.4) 40%, transparent);
+  pointer-events: none;
+}
+
+.carte-reperes.serres {
+  gap: 2px;
 }
 
 .carte-reperes[hidden] {
@@ -634,10 +639,31 @@ body:has(.ambiance),
   margin-top: 8px;
 }
 
+.albums {
+  display: grid;
+  gap: 22px;
+}
+
+.albums section {
+  animation: apparition 480ms var(--doux) calc(var(--i) * 70ms) backwards;
+}
+
+.albums h2 {
+  margin-bottom: 10px;
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-semibold);
+}
+
+.albums h2 small {
+  margin-left: 6px;
+  color: var(--color-accent-light);
+  font-size: var(--font-size-sm);
+}
+
 .album {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 12px;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
   list-style: none;
 }
 
@@ -645,8 +671,14 @@ body:has(.ambiance),
   position: relative;
   aspect-ratio: 3 / 4;
   overflow: hidden;
-  border-radius: 22px;
-  animation: apparition 480ms var(--doux) calc(var(--i) * 70ms) backwards;
+  border-radius: 18px;
+}
+
+/* Un type encore vide prend toute la largeur, mais peu de hauteur. */
+.album .album-vide:only-child {
+  grid-column: 1 / -1;
+  aspect-ratio: auto;
+  height: 76px;
 }
 
 .album img {
@@ -658,26 +690,28 @@ body:has(.ambiance),
 .album-legende {
   position: absolute;
   inset: auto 0 0;
-  padding: 34px 14px 12px;
+  padding: 30px 10px 10px;
   background: linear-gradient(transparent, rgba(18, 5, 30, 0.85));
   color: #FFFFFF;
+  font-size: 13px;
   font-weight: var(--font-weight-semibold);
+  line-height: 1.3;
   overflow-wrap: anywhere;
 }
 
 .album-retirer {
   position: absolute;
-  top: 8px;
-  right: 8px;
+  top: 6px;
+  right: 6px;
   display: grid;
   place-items: center;
-  width: 40px;
-  height: 40px;
+  width: 36px;
+  height: 36px;
   border: 0;
   border-radius: var(--radius-full);
   background: rgba(18, 5, 30, 0.7);
   color: #FFFFFF;
-  font-size: 20px;
+  font-size: 18px;
 }
 
 .album-vide label {
@@ -685,7 +719,7 @@ body:has(.ambiance),
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 10px;
+  gap: 6px;
   height: 100%;
   padding: 12px;
   border: 2px dashed var(--color-line);
@@ -706,13 +740,17 @@ body:has(.ambiance),
   outline-offset: -4px;
 }
 
+.album-vide:only-child label {
+  flex-direction: row;
+}
+
 .album-vide i {
-  font-size: 34px;
+  font-size: 28px;
   color: var(--color-accent-light);
 }
 
 .mes-photos form,
-.apercu-photo {
+.mes-photos > .bouton-principal {
   justify-self: center;
 }
 
@@ -720,12 +758,28 @@ body:has(.ambiance),
   min-width: 220px;
 }
 
-.apercu-photo {
-  display: block;
-  max-width: calc(100% - 24px);
-  max-height: 44vh;
-  margin: 0 auto 8px;
-  border-radius: 18px;
+.photo-a-legender {
+  display: grid;
+  grid-template-columns: 72px 1fr;
+  align-items: center;
+  column-gap: 14px;
+}
+
+.photo-a-legender img {
+  grid-row: 1 / 3;
+  width: 72px;
+  height: 96px;
+  object-fit: cover;
+  border-radius: 14px;
+}
+
+.photo-a-legender span {
+  align-self: end;
+}
+
+.photo-a-legender input {
+  align-self: start;
+  min-width: 0;
 }
 
 /* ---------- Mes amies ---------- */
@@ -802,11 +856,34 @@ body:has(.ambiance),
 
 .galerie {
   display: flex;
-  gap: 10px;
+  align-items: flex-end;
+  gap: 22px;
   padding: 0 var(--spacing-5) var(--spacing-5);
   overflow-x: auto;
   scroll-snap-type: x proximity;
   scrollbar-width: none;
+}
+
+.galerie-type {
+  display: grid;
+  grid-template-rows: auto auto;
+  grid-auto-flow: column;
+  gap: 8px 10px;
+}
+
+.galerie-type h2 {
+  grid-row: 1;
+  grid-column: 1 / -1;
+  justify-self: start;
+  position: sticky;
+  left: 0;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-accent-light);
+}
+
+.galerie-type figure {
+  grid-row: 2;
 }
 
 .galerie figure,
@@ -889,14 +966,6 @@ body:has(.ambiance),
 }
 
 @media (max-width: 480px) {
-  .rencontres-liens .bouton-discret {
-    font-size: 13px;
-  }
-
-  .rencontres-liens .bouton-discret > i {
-    display: none;
-  }
-
   .gestes {
     gap: 8px;
   }
@@ -920,8 +989,8 @@ body:has(.ambiance),
   }
 
   .album {
-    grid-template-columns: repeat(3, 1fr);
-    gap: 16px;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 12px;
   }
 
   .mes-photos,
@@ -934,6 +1003,7 @@ body:has(.ambiance),
   .galerie {
     padding-left: 0;
     padding-right: 0;
+    scrollbar-width: thin;
   }
 
   .galerie figure,

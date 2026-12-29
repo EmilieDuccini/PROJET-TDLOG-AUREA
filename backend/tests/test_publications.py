@@ -35,10 +35,8 @@ class TestPublications(unittest.TestCase):
             session["utilisatrice_id"] = identifiant
         return client
 
-    def publier(self, client, contenu="", photo=None):
-        donnees = {"contenu": contenu}
-        if photo is not None:
-            donnees["photo"] = (io.BytesIO(photo), "photo.jpg")
+    def publier(self, client, contenu="", *photos):
+        donnees = {"contenu": contenu, "photo": [(io.BytesIO(p), "photo.jpg") for p in photos]}
         return client.post("/api/posts", data=donnees, content_type="multipart/form-data")
 
     def fil(self, client):
@@ -51,16 +49,47 @@ class TestPublications(unittest.TestCase):
         publication = self.fil(client)[0]
         self.assertEqual(publication["contenu"], "Vue du chantier")
         self.assertTrue(publication["avec_photo"])
-        self.assertTrue(publication["photo"].startswith("/photos/"))
+        self.assertEqual(len(publication["photos"]), 1)
+        self.assertTrue(publication["photos"][0].startswith("/photos/"))
         self.assertEqual(len(list(Path(self.photos.name).iterdir())), 1)
 
     def test_publication_texte_seul_et_photo_seule(self):
         client = self.client(self.camille)
         self.assertEqual(self.publier(client, "Bonjour").status_code, 201)
         self.assertEqual(self.publier(client, "", JPEG).status_code, 201)
-        textes = {p["contenu"]: p["photo"] for p in self.fil(client)}
-        self.assertIsNone(textes["Bonjour"])
-        self.assertIsNotNone(textes[""])
+        textes = {p["contenu"]: len(p["photos"]) for p in self.fil(client)}
+        self.assertEqual(textes, {"Bonjour": 0, "": 1})
+
+    def fichiers(self):
+        return list(Path(self.photos.name).iterdir())
+
+    def test_plusieurs_photos_dans_l_ordre(self):
+        client = self.client(self.camille)
+        envoyees = [JPEG + str(rang).encode() for rang in range(10)]
+        self.assertEqual(self.publier(client, "Voyage", *envoyees).status_code, 201)
+        publication = self.fil(client)[0]
+        recues = []
+        for adresse in publication["photos"]:
+            with client.get(adresse) as reponse:
+                recues.append(reponse.data)
+        self.assertEqual(recues, envoyees)
+        self.assertEqual(client.get("/profil").text.count("Plusieurs photos</span>"), 1)
+        self.publier(client, "Seule", JPEG)
+        self.assertEqual(client.get("/profil").text.count("Plusieurs photos</span>"), 1)
+        client.post(f"/api/posts/{publication['id']}/supprimer")
+        self.assertEqual(len(self.fichiers()), 1)
+
+    def test_trop_de_photos_ou_une_mauvaise_n_enregistre_rien(self):
+        client = self.client(self.camille)
+        self.assertEqual(self.publier(client, "x", *[JPEG] * 11).status_code, 400)
+        self.assertEqual(self.publier(client, "x", JPEG, b"pas une image").status_code, 400)
+        self.assertEqual((self.fil(client), self.fichiers()), ([], []))
+
+    def test_taille_des_photos(self):
+        client = self.client(self.camille)
+        lourde = b"\xff\xd8\xff" + b"0" * (3 * 1024 * 1024)
+        self.assertEqual(self.publier(client, "", lourde, lourde).status_code, 201)
+        self.assertEqual(self.publier(client, "", *[lourde] * 7).status_code, 413)
 
     def test_publication_vide_ou_fichier_invalide_refuses(self):
         client = self.client(self.camille)

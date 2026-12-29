@@ -3,7 +3,10 @@ const resultats = document.getElementById("resultats");
 const accueilRecherche = document.getElementById("accueil-recherche");
 const puces = document.querySelectorAll("[data-genre]");
 
-let genre = "";
+// Vide depuis l'onglet Recherche ; sinon l'onglet d'où l'on vient, et on n'en sort pas.
+const cible = document.getElementById("formulaire-recherche").dataset.cible;
+
+let genre = cible;
 let numero = 0;
 let delai = null;
 
@@ -24,9 +27,9 @@ function resultatPost(donnees) {
   const lien = creer("a", "resultat-post");
   lien.href = donnees.adresse;
   const vignette = creer("span", "resultat-vignette");
-  if (donnees.photo) {
+  if (donnees.photos.length) {
     const image = creer("img");
-    image.src = donnees.photo;
+    image.src = donnees.photos[0];
     image.alt = "";
     vignette.appendChild(image);
   } else {
@@ -57,6 +60,12 @@ const SECTIONS = [
 
 function section([nom, titre, classe, construire], elements) {
   const bloc = creer("section", "resultats-section");
+  const liste = creer("div", classe);
+  liste.append(...elements.map(construire));
+  if (cible) {
+    bloc.appendChild(liste);
+    return bloc;
+  }
   const entete = creer("div", "resultats-entete");
   entete.appendChild(creer("h2", "", titre));
   if (!genre && elements.length >= 6) {
@@ -65,16 +74,21 @@ function section([nom, titre, classe, construire], elements) {
     voir.addEventListener("click", () => choisirGenre(nom));
     entete.appendChild(voir);
   }
-  const liste = creer("div", classe);
-  liste.append(...elements.map(construire));
   bloc.append(entete, liste);
   return bloc;
 }
 
 async function chercher() {
   const texte = champRecherche.value.trim();
-  const adresse = texte ? `?q=${encodeURIComponent(texte)}` : window.location.pathname;
-  window.history.replaceState(null, "", adresse);
+  const adresse = new URLSearchParams();
+  if (cible) {
+    adresse.set("genre", cible);
+  }
+  if (texte) {
+    adresse.set("q", texte);
+  }
+  const criteres = adresse.toString();
+  window.history.replaceState(null, "", criteres ? `?${criteres}` : window.location.pathname);
   numero += 1;
   const monNumero = numero;
   accueilRecherche.hidden = Boolean(texte);

@@ -15,6 +15,7 @@ from routes.contacts import LONGUEUR_CONTACT, contacts_du_profil
 from routes.garde_robe import vers_json as vetement_json
 from routes.interets import resume
 from routes.outils import adresse_photo, couleur_sure, initiales, telephone_valide
+from routes.rencontres import photos_par_type
 
 bp = Blueprint("profil", __name__)
 
@@ -37,6 +38,7 @@ def vers_tuile(ligne):
         "id": ligne["id"],
         "avec_photo": bool(ligne["avec_photo"]),
         "photo": adresse_photo(ligne["photo"]),
+        "plusieurs_photos": ligne["photos_suivantes"] > 0,
         "couleur": couleur_sure(ligne["couleur_photo"]),
         "contenu": ligne["titre"] or ligne["contenu"],
         "type": ligne["type"],
@@ -98,9 +100,9 @@ def afficher_profil(compte, est_moi):
             not est_moi and not compte["officielle"] and request.args.get("depuis") == "rencontres"
             and lien_amitie not in ("amies", "envoyee")
         ),
-        photos=[
-            {"adresse": adresse_photo(ligne["fichier"]), "legende": ligne["legende"]}
-            for ligne in photo_profil.lister(compte["id"])
+        groupes_photos=[
+            (photo_profil.TYPES.get(code, photo_profil.SANS_TYPE)[1], photos)
+            for code, photos in photos_par_type(compte["id"]).items()
         ],
         publications=publications,
         nb_publications=len(publications),

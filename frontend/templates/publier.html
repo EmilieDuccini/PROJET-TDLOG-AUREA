@@ -8,7 +8,7 @@
 {% endblock %}
 
 {% block contenu %}
-{% set retours = {"classique": url_for("accueil.page_accueil"), "evenement": url_for("evenements.page_evenements"), "entraide": url_for("entraide.page_entraide")} %}
+{% set retours = {"classique": url_for("accueil.page_fil"), "evenement": url_for("evenements.page_evenements"), "entraide": url_for("entraide.page_entraide")} %}
 <main class="publier-page">
   <header class="publier-entete">
     <a class="publier-fermer" href="{{ retours[type_post] }}" aria-label="Annuler"><i class="ti ti-x"></i></a>
@@ -45,12 +45,12 @@
     {% endif %}
     {% endif %}
 
+    <ul class="photos-choisies" id="photos-choisies" hidden></ul>
     <label class="publier-photo{{ ' petite' if type_post != 'classique' }}" id="zone-photo" for="photo">
-      <input id="photo" type="file" accept="image/*" hidden>
-      <span class="publier-photo-vide" id="photo-vide"><i class="ti ti-photo-plus"></i><span>Ajouter une photo{{ " (facultatif)" if type_post != "classique" }}</span></span>
-      <img id="apercu" alt="Aperçu de ta photo" hidden>
-      <button class="publier-retirer" id="retirer-photo" type="button" aria-label="Retirer la photo" hidden><i class="ti ti-x"></i></button>
+      <input class="visuel-cache" id="photo" type="file" accept="image/*" multiple data-max="{{ photos_max }}">
+      <span class="publier-photo-vide"><i class="ti ti-photo-plus"></i><span id="photo-libelle">Ajouter des photos{{ " (facultatif)" if type_post != "classique" }}</span></span>
     </label>
+    <p class="note-photos" id="note-photos" hidden>La première est la couverture. Touche une photo pour la mettre en premier.</p>
 
     <label class="publier-label" for="contenu">{{ "Texte" if type_post == "classique" else "Détails (facultatif)" }}</label>
     <div class="publier-texte">

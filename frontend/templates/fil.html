@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+
+{% block titre %}Le fil · AURÉA{% endblock %}
+
+{% block styles %}
+<link rel="stylesheet" href="{{ url_for('static', filename='styles/navigation.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='styles/accueil.css') }}">
+{% endblock %}
+
+{% block contenu %}
+{% set page_active = "fil" %}
+{% include "_navigation.html" %}
+
+<header class="titre-page">
+  <h1>Le fil</h1>
+  <p>Toutes les publications, de la plus récente à la plus ancienne.</p>
+</header>
+<div class="fil-filtre">
+  <label class="puce filtre-amies">
+    <input type="checkbox" id="filtre-amies" data-api="{{ url_for('accueil.api_posts', amies=1) }}">
+    <i class="ti ti-heart-handshake"></i>Seulement mes amies
+  </label>
+</div>
+<main class="fil" id="fil"></main>
+<div class="etat-fil" id="etat-fil" role="status"></div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/menu.js') }}"></script>
+<script src="{{ url_for('static', filename='js/commentaires.js') }}"></script>
+<script src="{{ url_for('static', filename='js/publication.js') }}"></script>
+<script src="{{ url_for('static', filename='js/fil.js') }}"></script>
+{% endblock %}

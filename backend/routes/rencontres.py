@@ -3,14 +3,16 @@
 Passer est toujours secret : l'autre personne n'en est jamais informée, et rien dans
 les réponses de l'API ne dit qu'une demande a été vue, passée ou ignorée.
 """
-from flask import Blueprint, jsonify, redirect, render_template, request, session, url_for
+from itertools import zip_longest
+
+from flask import (
+    Blueprint, current_app, jsonify, redirect, render_template, request, session, url_for,
+)
 
 from modeles import amitie, interet, photo_profil, rencontre, utilisatrice
-from modeles.catalogue import QUESTIONS
 from routes.contacts import contacts_du_profil
 from routes.outils import (
     adresse_photo, effacer_photo, est_jpeg, exiger_connexion, initiales, ranger_photo,
-    texte_formulaire,
 )
 
 bp = Blueprint("rencontres", __name__)
@@ -19,8 +21,6 @@ bp.before_request(exiger_connexion)
 PROFILS_PAR_PILE = 20
 COMMUNS_AFFICHES = 5
 LONGUEUR_LEGENDE = 60
-IDEES_PHOTOS = ["Ta passion", "Ton endroit préféré", "Toi en action", "Un beau souvenir",
-                "Ton animal", "Ton dernier projet"]
 
 
 def identite(compte):
@@ -39,9 +39,18 @@ def identite(compte):
 
 def photos_vers_json(utilisatrice_id):
     return [
-        {"id": ligne["id"], "adresse": adresse_photo(ligne["fichier"]), "legende": ligne["legende"]}
+        {"id": ligne["id"], "adresse": adresse_photo(ligne["fichier"]),
+         "legende": ligne["legende"], "type": ligne["type"]}
         for ligne in photo_profil.lister(utilisatrice_id)
     ]
+
+
+def photos_par_type(utilisatrice_id):
+    """Les types qui ont au moins une photo ; None pour celles qui n'en ont pas."""
+    rangees = {}
+    for photo in photos_vers_json(utilisatrice_id):
+        rangees.setdefault(photo["type"], []).append(photo)
+    return rangees
 
 
 def carte(profil):
@@ -69,14 +78,9 @@ def page_rencontres():
     moi = session["utilisatrice_id"]
     if not utilisatrice.trouver_par_id(moi)["photos_proposees"]:
         return redirect(url_for("rencontres.page_photos"))
-    vues = interet.questions_vues(moi)
-    if not vues:
+    if not interet.questions_vues(moi):
         return redirect(url_for("interets.page_questions"))
-    return render_template(
-        "rencontres.html",
-        pile=pile(moi),
-        questions_restantes=len(QUESTIONS.keys() - vues.keys()),
-    )
+    return render_template("rencontres.html", pile=pile(moi))
 
 
 @bp.get("/rencontres/amies")
@@ -97,14 +101,22 @@ def page_amies():
 
 @bp.get("/rencontres/photos")
 def page_photos():
+    """Une étape avant la première visite de Rencontres, ou la gestion de ses photos depuis son profil."""
     compte = utilisatrice.trouver_par_id(session["utilisatrice_id"])
+    rangees = photos_par_type(compte["id"])
+    groupes = [
+        {"type": code, "titre": titre, "photos": rangees.get(code, [])}
+        for code, (titre, _) in photo_profil.TYPES.items()
+    ]
+    if None in rangees:
+        groupes.append({"type": None, "titre": photo_profil.SANS_TYPE[0], "photos": rangees[None]})
     return render_template(
         "photos.html",
-        photos=photos_vers_json(compte["id"]),
-        idees=IDEES_PHOTOS,
-        photos_max=photo_profil.PHOTOS_MAX,
+        groupes=groupes,
+        avec_photos=bool(rangees),
+        photos_max=photo_profil.PHOTOS_PAR_TYPE,
         longueur_legende=LONGUEUR_LEGENDE,
-        premiere_fois=not compte["photos_proposees"],
+        premiere_fois=not compte["photos_proposees"] and request.args.get("depuis") != "profil",
     )
 
 
@@ -115,16 +127,24 @@ def continuer():
 
 
 @bp.post("/api/photos-profil")
-def ajouter_photo():
+def ajouter_photos():
+    """Une ou plusieurs photos du même type, chacune avec sa légende, dans le même ordre."""
+    maximum = photo_profil.PHOTOS_PAR_TYPE
+    # La limite de config.py est prévue pour une seule photo.
+    request.max_content_length = maximum * current_app.config["MAX_CONTENT_LENGTH"]
     moi = session["utilisatrice_id"]
-    fichier = request.files.get("photo")
-    octets = fichier.read() if fichier else b""
-    if not est_jpeg(octets):
-        return jsonify({"erreur": "La photo doit être une image JPEG."}), 400
-    if len(photo_profil.lister(moi)) >= photo_profil.PHOTOS_MAX:
-        return jsonify({"erreur": f"Tu peux mettre {photo_profil.PHOTOS_MAX} photos au maximum."}), 400
-    legende = " ".join(texte_formulaire("legende", LONGUEUR_LEGENDE).split()) or None
-    return jsonify({"id": photo_profil.ajouter(moi, ranger_photo(octets), legende)}), 201
+    type_photo = request.form.get("type")
+    if type_photo not in photo_profil.TYPES:
+        return jsonify({"erreur": "Type de photo inconnu."}), 400
+    photos = [fichier.read() for fichier in request.files.getlist("photo")]
+    if not photos or not all(est_jpeg(octets) for octets in photos):
+        return jsonify({"erreur": "Les photos doivent être des images JPEG."}), 400
+    if len(photos_par_type(moi).get(type_photo, [])) + len(photos) > maximum:
+        return jsonify({"erreur": f"Tu peux mettre {maximum} photos de chaque type au maximum."}), 400
+    legendes = [" ".join(texte.split())[:LONGUEUR_LEGENDE] or None for texte in request.form.getlist("legende")]
+    fichiers = [ranger_photo(octets) for octets in photos]
+    ajoutees = zip_longest(fichiers, legendes[:len(fichiers)])
+    return jsonify({"ids": photo_profil.ajouter(moi, type_photo, ajoutees)}), 201
 
 
 @bp.delete("/api/photos-profil/<int:identifiant>")

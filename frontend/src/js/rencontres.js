@@ -42,7 +42,6 @@ function fabriquerCarte(profil) {
   const cadre = creer("div", "carte-photos");
   photos.forEach((photo) => {
     const image = creer("img");
-    image.src = photo.adresse;
     image.alt = photo.legende || `Photo de ${profil.prenom}`;
     image.draggable = false;
     cadre.appendChild(image);
@@ -54,11 +53,19 @@ function fabriquerCarte(profil) {
   const reperes = creer("div", "carte-reperes");
   photos.forEach(() => reperes.appendChild(creer("span")));
   reperes.hidden = photos.length < 2;
+  reperes.classList.toggle("serres", photos.length > 12);
 
   const legende = creer("p", "carte-legende");
   let rang = 0;
   const montrerPhoto = (nouveau) => {
     rang = nouveau;
+    // Seules la photo affichée et la suivante sont téléchargées : il peut y en avoir une trentaine.
+    photos.slice(rang, rang + 2).forEach((photo, i) => {
+      const image = cadre.children[rang + i];
+      if (!image.src) {
+        image.src = photo.adresse;
+      }
+    });
     [...cadre.children].forEach((image, i) => image.classList.toggle("visible", i === rang));
     [...reperes.children].forEach((repere, i) => repere.classList.toggle("passe", i <= rang));
     const texte = photos[rang] && photos[rang].legende;

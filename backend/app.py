@@ -8,20 +8,28 @@ import db
 from modeles import amitie, demande, entraide as aides, utilisatrice
 from routes import (
     accueil, auth, commentaires, contact, contacts, entraide, evenements, garde_robe, interets, moderation,
-    profil, recherche, rencontres,
+    notifications, profil, recherche, rencontres,
 )
 
 RACINE = Path(__file__).resolve().parent.parent
 
 
 def compter_notifications():
+    """Les pastilles du menu, et le point doré de la cloche : allumé seulement si une fille attend."""
     identifiant = session.get("utilisatrice_id")
     if identifiant is None:
-        return {"nouvelles_garde_robe": 0, "nouvelles_entraide": 0, "nouvelles_rencontres": 0}
+        return {
+            "nouvelles_garde_robe": 0, "nouvelles_entraide": 0, "nouvelles_rencontres": 0,
+            "on_t_attend": False,
+        }
+    nouvelles_entraide = aides.compter_nouvelles(identifiant)
+    nouvelles_rencontres = amitie.compter_nouvelles(identifiant)
     return {
         "nouvelles_garde_robe": demande.compter_nouvelles(identifiant),
-        "nouvelles_entraide": aides.compter_nouvelles(identifiant),
-        "nouvelles_rencontres": amitie.compter_nouvelles(identifiant),
+        "nouvelles_entraide": nouvelles_entraide,
+        "nouvelles_rencontres": nouvelles_rencontres,
+        "on_t_attend": bool(nouvelles_entraide or nouvelles_rencontres)
+        or demande.attend_quelque_chose(identifiant),
     }
 
 
@@ -61,6 +69,7 @@ def create_app():
     app.register_blueprint(interets.bp)
     app.register_blueprint(contacts.bp)
     app.register_blueprint(rencontres.bp)
+    app.register_blueprint(notifications.bp)
     app.context_processor(compter_notifications)
     app.after_request(proteger_reponse)
     app.cli.add_command(officialiser)

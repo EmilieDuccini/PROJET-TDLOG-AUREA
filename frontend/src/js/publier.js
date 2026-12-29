@@ -2,59 +2,97 @@ const formulaire = document.getElementById("formulaire-publication");
 const envoyer = document.getElementById("envoyer");
 const etat = document.getElementById("etat");
 const choix = document.getElementById("photo");
-const apercu = document.getElementById("apercu");
-const vide = document.getElementById("photo-vide");
-const retirer = document.getElementById("retirer-photo");
 const zone = document.getElementById("zone-photo");
+const libelle = document.getElementById("photo-libelle");
+const listePhotos = document.getElementById("photos-choisies");
+const notePhotos = document.getElementById("note-photos");
 const texte = document.getElementById("contenu");
 const compteur = document.getElementById("compteur");
 const anonyme = document.getElementById("anonyme");
 const suggestions = document.getElementById("suggestions");
 
-let photo = null;
-let adressePhoto = null;
+// Un vêtement n'a qu'une photo : son champ n'a pas l'attribut multiple.
+const photosMax = choix.multiple ? Number(choix.dataset.max) : 1;
+const libelleDepart = libelle.textContent;
+const zonePetite = zone.classList.contains("petite");
+let photos = [];
+let preparation = false;
 const mentionnees = new Map();
 
 function actualiser() {
   compteur.textContent = String(texte.value.length);
   const complet = [...formulaire.querySelectorAll("[required]")].every((champ) => champ.value.trim());
-  const rempli = formulaire.dataset.type !== "classique" || texte.value.trim() || photo;
-  const illustre = formulaire.dataset.type !== "vetement" || photo;
-  envoyer.disabled = !(complet && rempli && illustre);
+  const rempli = formulaire.dataset.type !== "classique" || texte.value.trim() || photos.length;
+  const illustre = formulaire.dataset.type !== "vetement" || photos.length;
+  envoyer.disabled = preparation || !(complet && rempli && illustre);
 }
 
-function afficherPhoto(blob) {
-  if (adressePhoto) {
-    URL.revokeObjectURL(adressePhoto);
+function vignette(photo, rang) {
+  const element = creer("li");
+  const premiere = creer("button", "photo-choisie");
+  premiere.type = "button";
+  premiere.disabled = rang === 0;
+  premiere.setAttribute("aria-label", rang === 0 ? "Photo de couverture" : `Mettre la photo ${rang + 1} en premier`);
+  const image = creer("img");
+  image.src = photo.adresse;
+  image.alt = "";
+  premiere.appendChild(image);
+  premiere.addEventListener("click", () => {
+    afficherPhotos([photo, ...photos.filter((autre) => autre !== photo)]);
+    listePhotos.scrollTo({ left: 0 });
+  });
+  const retirer = bouton("publier-retirer", `Retirer la photo ${rang + 1}`, "x");
+  retirer.addEventListener("click", () => {
+    URL.revokeObjectURL(photo.adresse);
+    afficherPhotos(photos.filter((autre) => autre !== photo));
+  });
+  element.append(premiere, retirer);
+  if (rang === 0 && photos.length > 1) {
+    element.appendChild(creer("span", "photo-couverture", "Couverture"));
   }
-  photo = blob;
-  adressePhoto = blob ? URL.createObjectURL(blob) : null;
-  apercu.hidden = !blob;
-  retirer.hidden = !blob;
-  vide.hidden = Boolean(blob);
-  zone.classList.toggle("avec-photo", Boolean(blob));
-  if (blob) {
-    apercu.src = adressePhoto;
+  return element;
+}
+
+function afficherPhotos(nouvelles) {
+  photos = nouvelles;
+  listePhotos.replaceChildren(...photos.map(vignette));
+  listePhotos.hidden = !photos.length;
+  zone.hidden = photos.length >= photosMax;
+  zone.classList.toggle("petite", zonePetite || photos.length > 0);
+  libelle.textContent = photos.length ? `Ajouter d'autres photos (${photos.length} sur ${photosMax})` : libelleDepart;
+  if (notePhotos) {
+    notePhotos.hidden = photos.length < 2;
   }
   actualiser();
 }
 
 choix.addEventListener("change", async () => {
-  if (!choix.files.length) {
+  const fichiers = [...choix.files];
+  choix.value = "";
+  if (!fichiers.length) {
     return;
   }
-  etat.textContent = "";
-  try {
-    afficherPhoto(await reduirePhoto(choix.files[0]));
-  } catch (erreur) {
-    etat.textContent = "Ce fichier n'est pas une image lisible. Essaie en JPEG ou PNG.";
+  const places = photosMax - photos.length;
+  const messages = [];
+  if (fichiers.length > places) {
+    messages.push(`${photosMax} photos maximum : les dernières n'ont pas été ajoutées.`);
   }
-  choix.value = "";
-});
-
-retirer.addEventListener("click", (evenement) => {
-  evenement.preventDefault();
-  afficherPhoto(null);
+  preparation = true;
+  actualiser();
+  etat.textContent = "Préparation des photos…";
+  const pretes = [];
+  // Une par une : réduire dix grandes photos à la fois peut saturer un téléphone.
+  for (const fichier of fichiers.slice(0, places)) {
+    try {
+      const image = await reduirePhoto(fichier);
+      pretes.push({ image, adresse: URL.createObjectURL(image) });
+    } catch (erreur) {
+      messages.push(`« ${fichier.name} » n'est pas une image lisible. Essaie en JPEG ou PNG.`);
+    }
+  }
+  preparation = false;
+  etat.textContent = messages.join(" ");
+  afficherPhotos([...photos, ...pretes]);
 });
 
 formulaire.addEventListener("input", actualiser);
@@ -125,9 +163,7 @@ envoyer.addEventListener("click", async () => {
   etat.textContent = "Publication en cours…";
   const corps = new FormData(formulaire);
   corps.delete("photo");
-  if (photo) {
-    corps.append("photo", photo, "photo.jpg");
-  }
+  photos.forEach(({ image }) => corps.append("photo", image, "photo.jpg"));
   corps.set("mentions", [...mentionnees.keys()].join(","));
   try {
     const reponse = await appeler(formulaire.dataset.adresse, { method: "POST", body: corps });

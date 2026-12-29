@@ -2,15 +2,24 @@ from datetime import date, datetime
 
 from flask import Blueprint, jsonify, redirect, render_template, request, session, url_for
 
-from modeles import evenement as evenements, post, utilisatrice, visibilite
+from modeles import (
+    commentaire, entraide as entraides, evenement as evenements, post, utilisatrice, visibilite,
+)
+from routes import residence
+from routes.auth import ECOLES
+from routes.commentaires import vers_json as reponse_vers_json
+from routes.contacts import decrire
 from routes.outils import (
-    adresse_photo, couleur_sure, effacer_photo, est_jpeg, initiales, lire_visibilite, ranger_photo,
-    texte_formulaire,
+    adresse_photo, couleur_sure, effacer_photo, est_jpeg, exiger_connexion, initiales,
+    lire_visibilite, ranger_photo, texte_formulaire,
 )
 
 bp = Blueprint("accueil", __name__)
 
 TAILLE_PAGE = 5
+NOUVELLES = 2
+PHOTOS_MAX = 10
+TAILLE_MAX_PHOTOS = 20 * 1024 * 1024  # pour toutes les photos d'une publication ensemble
 LONGUEUR_POST = 500
 LONGUEUR_TITRE = 80
 TYPES = ("classique", "evenement", "entraide")
@@ -27,8 +36,8 @@ def ecole_promo(ligne):
     return ligne["auteur_ecole"]
 
 
-def identite(ligne):
-    if ligne["anonyme"]:
+def identite(ligne, devoilee=False):
+    if ligne["anonyme"] and not devoilee:
         return {
             "auteur_id": None,
             "auteur": "Anonyme",
@@ -48,15 +57,13 @@ def identite(ligne):
 
 
 def contact(ligne):
-    if ligne["besoin"] is None or not ligne["aidee_par_moi"]:
+    """Qui elle est et où la joindre, une fois qu'elle a dit oui à mon aide."""
+    if not ligne["aide_acceptee"]:
         return None
+    aide = entraides.trouver_mon_aide(ligne["id"], session["utilisatrice_id"])
     return {
-        "auteur": ligne["auteur_nom"],
-        "ecole": ecole_promo(ligne),
-        "profil": url_for("profil.page_profil_autre", identifiant=ligne["auteur_id"]),
-        "initiales": initiales(ligne["auteur_nom"]),
-        "photo_profil": adresse_photo(ligne["auteur_photo"]),
-        "telephone": ligne["auteur_telephone"],
+        **identite(ligne, devoilee=True),
+        "moyen": decrire(aide["reponse_type"], aide["reponse_valeur"]),
     }
 
 
@@ -108,7 +115,7 @@ def vers_json(ligne):
             for m in post.lister_mentions(ligne["id"])
         ],
         "avec_photo": bool(ligne["avec_photo"]),
-        "photo": adresse_photo(ligne["photo"]),
+        "photos": [adresse_photo(fichier) for fichier in post.lister_photos(ligne["id"])],
         "couleur_photo": couleur_sure(ligne["couleur_photo"]),
         "likes": ligne["nb_likes"],
         "aime_par_moi": bool(ligne["aime_par_moi"]),
@@ -122,9 +129,25 @@ def vers_json(ligne):
 @bp.get("/")
 @bp.get("/accueil")
 def page_accueil():
+    vers_connexion = exiger_connexion()
+    if vers_connexion is not None:
+        return vers_connexion
+    moi = session["utilisatrice_id"]
+    a_aider = entraides.trouver_a_aider(moi)
+    return render_template(
+        "accueil.html",
+        **residence.sections(moi),
+        demande=vers_json(a_aider) if a_aider else None,
+        campus=ECOLES,
+        mon_campus=utilisatrice.trouver_par_id(moi)["ecole"],
+    )
+
+
+@bp.get("/fil")
+def page_fil():
     if not est_connectee():
         return redirect(url_for("auth.page_connexion"))
-    return render_template("accueil.html")
+    return render_template("fil.html")
 
 
 @bp.get("/publication/<int:identifiant>")
@@ -149,6 +172,7 @@ def page_publier():
         nom=compte["nom"],
         longueur_max=LONGUEUR_POST,
         longueur_titre=LONGUEUR_TITRE,
+        photos_max=PHOTOS_MAX,
         aujourd_hui=date.today().isoformat(),
         adresse=url_for("accueil.creer_post"),
     )
@@ -206,6 +230,8 @@ def lire_mentions(contenu):
 
 @bp.post("/api/posts")
 def creer_post():
+    # Le reste du site garde la limite de config.py, prévue pour une seule photo.
+    request.max_content_length = TAILLE_MAX_PHOTOS
     compte = utilisatrice.trouver_par_id(session.get("utilisatrice_id"))
     if compte is None:
         return jsonify({"erreur": "non connectee"}), 401
@@ -213,16 +239,18 @@ def creer_post():
     if type_post not in TYPES:
         return jsonify({"erreur": "Type de publication inconnu."}), 400
     contenu = texte_formulaire("contenu", LONGUEUR_POST)
-    fichier = request.files.get("photo")
-    octets = fichier.read() if fichier else b""
-    if octets and not est_jpeg(octets):
-        return jsonify({"erreur": "La photo doit être une image JPEG."}), 400
+    # Le formulaire envoie un champ « photo » par image, dans l'ordre choisi.
+    photos = [octets for octets in (f.read() for f in request.files.getlist("photo")) if octets]
+    if len(photos) > PHOTOS_MAX:
+        return jsonify({"erreur": f"{PHOTOS_MAX} photos maximum."}), 400
+    if not all(est_jpeg(octets) for octets in photos):
+        return jsonify({"erreur": "Les photos doivent être des images JPEG."}), 400
     evenement = entraide = erreur = None
     if type_post == "evenement":
         evenement, erreur = lire_evenement(compte)
     elif type_post == "entraide":
         entraide, erreur = lire_entraide()
-    elif not contenu and not octets:
+    elif not contenu and not photos:
         erreur = "Ajoute un texte ou une photo."
     if erreur:
         return jsonify({"erreur": erreur}), 400
@@ -231,7 +259,7 @@ def creer_post():
     nouveau = post.creer(
         compte["id"],
         contenu,
-        photo=ranger_photo(octets) if octets else None,
+        photos=[ranger_photo(octets) for octets in photos],
         anonyme=anonyme,
         evenement=evenement,
         entraide=entraide,
@@ -261,6 +289,24 @@ def api_posts():
     })
 
 
+@bp.get("/api/accueil/nouvelles")
+def api_nouvelles():
+    """Les dernières publications des autres, chacune avec sa dernière réponse, pour l'accueil."""
+    if not est_connectee():
+        return jsonify({"erreur": "non connectee"}), 401
+    lignes = post.lister(
+        session["utilisatrice_id"], limite=NOUVELLES, type_post="classique",
+        amies_seulement=request.args.get("amies") == "1", sans_les_miennes=True,
+    )
+    nouvelles = []
+    for ligne in lignes:
+        reponse = commentaire.dernier(ligne["id"])
+        nouvelles.append({
+            **vers_json(ligne), "derniere_reponse": reponse_vers_json(reponse) if reponse else None,
+        })
+    return jsonify({"posts": nouvelles})
+
+
 @bp.get("/api/posts/<int:identifiant>")
 def api_post(identifiant):
     if not est_connectee():
@@ -288,11 +334,12 @@ def changer_visibilite(identifiant):
 def supprimer_post(identifiant):
     if not est_connectee():
         return jsonify({"erreur": "non connectee"}), 401
-    photo = post.photo_de(identifiant)
+    photos = post.lister_photos(identifiant)
     if not post.supprimer(identifiant, session["utilisatrice_id"]):
         return jsonify({"erreur": "publication introuvable"}), 404
-    if photo and not post.photo_encore_utilisee(photo):
-        effacer_photo(photo)
+    for photo in photos:
+        if not post.photo_encore_utilisee(photo):
+            effacer_photo(photo)
     return jsonify({"supprime": True})
 
 

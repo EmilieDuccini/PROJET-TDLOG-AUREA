@@ -16,18 +16,14 @@
   <h1>Entraide</h1>
 </header>
 
-{% if mes_demandes %}
-<section class="mes-demandes">
-  <h2>On t'a répondu</h2>
-  {% for demande in mes_demandes %}
-  <a class="reponse-recue" href="{{ demande.adresse }}">
-    <i class="ti ti-message-heart"></i>
-    <span>{{ demande.entraide.titre }}</span>
-    <b>{{ demande.entraide.aides }}</b>
+<div class="mes-coups-de-main">
+  <a class="demande-specifique" href="{{ url_for('entraide.page_coups_de_main') }}">
+    <i class="ti ti-heart-handshake"></i>
+    <span><b>Mes coups de main</b><small>{{ "Il y a du nouveau pour toi" if nouvelles_entraide else "Ceux qu'on te propose, ceux que tu proposes" }}</small></span>
+    {% if nouvelles_entraide %}<b class="pastille">{{ nouvelles_entraide }}</b>{% endif %}
+    <i class="ti ti-chevron-right"></i>
   </a>
-  {% endfor %}
-</section>
-{% endif %}
+</div>
 
 <section class="quotidien">
   <h2>Entraide du quotidien</h2>
@@ -68,5 +64,6 @@
 <script src="{{ url_for('static', filename='js/commentaires.js') }}"></script>
 <script src="{{ url_for('static', filename='js/publication.js') }}"></script>
 <script src="{{ url_for('static', filename='js/fil.js') }}"></script>
+<script src="{{ url_for('static', filename='js/besoins.js') }}"></script>
 <script src="{{ url_for('static', filename='js/entraide.js') }}"></script>
 {% endblock %}

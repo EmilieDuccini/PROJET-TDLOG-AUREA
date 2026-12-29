@@ -14,7 +14,6 @@ SELECTION = f"""
             AND sauvegarde.utilisatrice_id = :moi) AS enregistre_par_moi,
         utilisatrice.nom AS auteur_nom, utilisatrice.ecole AS auteur_ecole,
         utilisatrice.promo AS auteur_promo, utilisatrice.photo AS auteur_photo,
-        utilisatrice.telephone AS auteur_telephone,
         COALESCE(evenement.titre, entraide.titre) AS titre,
         COALESCE(evenement.lieu, entraide.lieu) AS lieu,
         evenement.date_evenement, evenement.officiel, evenement.organisateur, evenement.avec_bouton,
@@ -24,7 +23,9 @@ SELECTION = f"""
         entraide.date_besoin, entraide.besoin, entraide.resolue,
         (SELECT COUNT(*) FROM aide WHERE aide.post_id = post.id) AS nb_aides,
         EXISTS (SELECT 1 FROM aide WHERE aide.post_id = post.id
-            AND aide.aidante_id = :moi) AS aidee_par_moi
+            AND aide.aidante_id = :moi) AS aidee_par_moi,
+        EXISTS (SELECT 1 FROM aide WHERE aide.post_id = post.id
+            AND aide.aidante_id = :moi AND aide.acceptee = 1) AS aide_acceptee
     FROM post
     JOIN utilisatrice ON utilisatrice.id = post.auteur_id
     LEFT JOIN evenement ON evenement.post_id = post.id
@@ -40,7 +41,8 @@ VISIBLE = f"""
 D_UNE_AMIE = f"(post.anonyme = 0 AND {est_amie('post.auteur_id')})"
 
 
-def lister(lectrice_id, avant_id=None, limite=5, type_post=None, amies_seulement=False):
+def lister(lectrice_id, avant_id=None, limite=5, type_post=None, amies_seulement=False,
+           sans_les_miennes=False):
     requete = SELECTION + "WHERE entraide.besoin IS NULL AND " + VISIBLE
     if avant_id is not None:
         requete += "AND post.id < :avant "
@@ -48,6 +50,8 @@ def lister(lectrice_id, avant_id=None, limite=5, type_post=None, amies_seulement
         requete += "AND post.type = :type "
     if amies_seulement:
         requete += f"AND {D_UNE_AMIE} "
+    if sans_les_miennes:
+        requete += "AND post.auteur_id <> :moi "
     requete += "ORDER BY post.id DESC LIMIT :limite"
     return get_db().execute(requete, {
         "moi": lectrice_id, "avant": avant_id, "type": type_post, "limite": limite,
@@ -68,7 +72,8 @@ SELECTION_TUILE = f"""
         post.type, post.anonyme, {POST_RESERVE} AS reservee, post.date_creation,
         COALESCE(evenement.titre, entraide.titre) AS titre,
         COALESCE(evenement.lieu, entraide.lieu) AS lieu,
-        evenement.date_evenement, evenement.officiel, entraide.resolue
+        evenement.date_evenement, evenement.officiel, entraide.resolue,
+        (SELECT COUNT(*) FROM photo_post WHERE photo_post.post_id = post.id) AS photos_suivantes
     FROM post
     JOIN utilisatrice ON utilisatrice.id = post.auteur_id
     LEFT JOIN evenement ON evenement.post_id = post.id
@@ -102,15 +107,16 @@ def inserer(connexion, table, valeurs):
 
 
 def creer(auteur_id, contenu, avec_photo=False, couleur_photo=None,
-          nb_likes=0, nb_commentaires=0, date_creation=None, photo=None,
+          nb_likes=0, nb_commentaires=0, date_creation=None, photos=(),
           anonyme=False, evenement=None, entraide=None, mentions=(), visibilite="toutes"):
+    """photos : les noms de fichiers, dans l'ordre. La première sert de couverture."""
     connexion = get_db()
     valeurs = {
         "auteur_id": auteur_id,
         "contenu": contenu,
-        "avec_photo": int(avec_photo or photo is not None),
+        "avec_photo": int(avec_photo or bool(photos)),
         "couleur_photo": couleur_photo,
-        "photo": photo,
+        "photo": photos[0] if photos else None,
         "type": "evenement" if evenement else "entraide" if entraide else "classique",
         "anonyme": int(anonyme),
         "visibilite": visibilite,
@@ -121,6 +127,8 @@ def creer(auteur_id, contenu, avec_photo=False, couleur_photo=None,
         valeurs["date_creation"] = date_creation
     with connexion:
         identifiant = inserer(connexion, "post", valeurs).lastrowid
+        for rang, fichier in enumerate(photos[1:], start=2):
+            inserer(connexion, "photo_post", {"post_id": identifiant, "rang": rang, "fichier": fichier})
         if evenement:
             inserer(connexion, "evenement", {"post_id": identifiant, **evenement})
         if entraide:
@@ -141,16 +149,19 @@ def lister_mentions(identifiant):
     ).fetchall()
 
 
-def photo_de(identifiant):
-    ligne = get_db().execute(
-        "SELECT photo FROM post WHERE id = ?", (identifiant,)
-    ).fetchone()
-    return None if ligne is None else ligne["photo"]
+def lister_photos(identifiant):
+    """Les noms de fichiers des photos, dans l'ordre : la couverture, puis les suivantes."""
+    return [ligne["fichier"] for ligne in get_db().execute(
+        "SELECT photo AS fichier, 1 AS rang FROM post WHERE id = :id AND photo IS NOT NULL "
+        "UNION ALL SELECT fichier, rang FROM photo_post WHERE post_id = :id ORDER BY rang",
+        {"id": identifiant},
+    )]
 
 
 def photo_encore_utilisee(nom_fichier):
     return get_db().execute(
-        "SELECT 1 FROM post WHERE photo = ?", (nom_fichier,)
+        "SELECT 1 FROM post WHERE photo = :nom "
+        "UNION SELECT 1 FROM photo_post WHERE fichier = :nom", {"nom": nom_fichier}
     ).fetchone() is not None
 
 

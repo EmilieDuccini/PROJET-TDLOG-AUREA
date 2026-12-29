@@ -446,6 +446,11 @@
   font-size: 14px;
 }
 
+.tuile-marque.plusieurs {
+  right: auto;
+  left: 6px;
+}
+
 .lien-amitie {
   display: flex;
   flex-wrap: wrap;
@@ -555,7 +560,8 @@
   position: relative;
 }
 
-.profil-fermer {
+.profil-fermer,
+.profil-chercher {
   position: absolute;
   top: 16px;
   right: 16px;
@@ -570,11 +576,19 @@
   text-decoration: none;
 }
 
-.profil-fermer:hover {
+.profil-chercher {
+  top: 12px;
+  right: 12px;
+  font-size: 20px;
+}
+
+.profil-fermer:hover,
+.profil-chercher:hover {
   background: var(--color-primary-light);
 }
 
-.profil-fermer + .profil-tete {
+.profil-fermer + .profil-tete,
+.profil-chercher + .profil-tete {
   padding-right: 68px;
 }
 

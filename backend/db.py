@@ -72,8 +72,28 @@ def init_db():
     ajouter_colonne_si_absente(connexion, "post", "photo", "TEXT")
     ajouter_colonne_si_absente(connexion, "post", "type", "TEXT NOT NULL DEFAULT 'classique'")
     ajouter_colonne_si_absente(connexion, "post", "anonyme", "INTEGER NOT NULL DEFAULT 0")
+    ajouter_colonne_si_absente(connexion, "participation", "seule", "INTEGER NOT NULL DEFAULT 0")
+    ajouter_colonne_si_absente(
+        connexion, "commentaire", "parent_id", "INTEGER REFERENCES commentaire (id) ON DELETE CASCADE"
+    )
+    ajouter_colonne_si_absente(
+        connexion, "commentaire", "reponse_a_id", "INTEGER REFERENCES utilisatrice (id) ON DELETE SET NULL"
+    )
+    ajouter_colonne_si_absente(connexion, "photo_profil", "type", "TEXT")
     for table in ("post", "vetement"):
         ajouter_colonne_si_absente(connexion, table, "visibilite", "TEXT NOT NULL DEFAULT 'toutes'")
+    for table in ("entraide", "aide"):
+        ajouter_colonne_si_absente(connexion, table, "contact_type", "TEXT")
+        ajouter_colonne_si_absente(connexion, table, "contact_valeur", "TEXT")
+    ajouter_colonne_si_absente(connexion, "aide", "reponse_type", "TEXT")
+    ajouter_colonne_si_absente(connexion, "aide", "reponse_valeur", "TEXT")
+    ajouter_colonne_si_absente(connexion, "aide", "vue_aidante", "INTEGER NOT NULL DEFAULT 1")
+    if ajouter_colonne_si_absente(connexion, "aide", "acceptee", "INTEGER NOT NULL DEFAULT 0"):
+        # Répondre à une demande de la roue donnait déjà le nom de la demandeuse.
+        connexion.execute(
+            "UPDATE aide SET acceptee = 1 "
+            "WHERE post_id IN (SELECT post_id FROM entraide WHERE besoin IS NOT NULL)"
+        )
     if ajouter_colonne_si_absente(connexion, "contact", "visibilite", "TEXT NOT NULL DEFAULT 'toutes'"):
         # Les numéros donnés avant ce réglage passent du côté le plus prudent.
         connexion.execute(

@@ -54,7 +54,6 @@
   .etiquette.statut-en_attente,
   .creer-bouton,
   .demande-specifique,
-  .reponse-recue,
   .urgence-icone,
   .publier-envoyer:not(:disabled),
   .choix-mode input:checked + span,

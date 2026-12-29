@@ -1,0 +1,132 @@
+{% extends "base.html" %}
+{% from "_contacts.html" import liste_contacts %}
+
+{% block titre %}Mes coups de main · AURÉA{% endblock %}
+
+{% block styles %}
+<link rel="stylesheet" href="{{ url_for('static', filename='styles/navigation.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='styles/accueil.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='styles/profil.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='styles/entraide.css') }}">
+{% endblock %}
+
+{% macro jour(texte) %}{{ texte[8:10] }}/{{ texte[5:7] }}{% endmacro %}
+
+{% macro visage(personne) %}
+{% if personne.profil %}<a class="avatar" href="{{ personne.profil }}" aria-hidden="true" tabindex="-1">{% else %}<span class="avatar" aria-hidden="true">{% endif %}
+  {%- if personne.photo_profil %}<img src="{{ personne.photo_profil }}" alt="">{% else %}{{ personne.initiales }}{% endif -%}
+{% if personne.profil %}</a>{% else %}</span>{% endif %}
+{% endmacro %}
+
+{% macro tete(titre, lieu, date_besoin, resolue) %}
+<header class="echange-tete">
+  <h2>{{ titre }}</h2>
+  {% if resolue %}<span class="etiquette">C'est réglé</span>{% endif %}
+  {% if lieu or date_besoin %}
+  <p class="meta">{{ lieu or "" }}{{ " · " if lieu and date_besoin }}{% if date_besoin %}pour le {{ jour(date_besoin) }}{% endif %}</p>
+  {% endif %}
+</header>
+{% endmacro %}
+
+{# Le contact de l'autre fille, à copier. Un numéro s'appelle aussi directement. #}
+{% macro la_joindre(personne) %}
+{% if personne.contact %}
+{{ liste_contacts([personne.contact]) }}
+{% if personne.contact.numero %}
+<div class="echange-boutons">
+  <a class="bouton-discret" href="tel:{{ personne.contact.numero }}"><i class="ti ti-phone"></i>Appeler</a>
+  <a class="bouton-discret" href="sms:{{ personne.contact.numero }}"><i class="ti ti-message"></i>SMS</a>
+</div>
+{% endif %}
+{% else %}
+<p class="meta">Pas de contact laissé : regarde sur <a href="{{ personne.profil }}">son profil</a>.</p>
+{% endif %}
+{% endmacro %}
+
+{% macro onglet_de(nom, icone, libelle) %}
+<button class="onglet {{ 'actif' if onglet == nom }}" type="button" role="tab" aria-selected="{{ 'true' if onglet == nom else 'false' }}" aria-controls="{{ nom }}" data-cible="{{ nom }}">
+  <i class="ti ti-{{ icone }}"></i><span>{{ libelle }}{% if nouvelles[nom] %} <span class="pastille">{{ nouvelles[nom] }}</span>{% endif %}</span>
+</button>
+{% endmacro %}
+
+{% block contenu %}
+{% set page_active = "entraide" %}
+{% include "_navigation.html" %}
+
+<main class="echanges">
+  <header class="echanges-titre">
+    <a class="bouton-discret" href="{{ url_for('entraide.page_entraide') }}"><i class="ti ti-arrow-left"></i>Entraide</a>
+    <h1>Mes coups de main</h1>
+  </header>
+  <nav class="onglets" role="tablist" aria-label="Mes coups de main">
+    {{ onglet_de("recues", "heart-handshake", "On m'aide") }}
+    {{ onglet_de("donnees", "heart", "J'aide") }}
+  </nav>
+
+  <section class="panneau" id="recues" role="tabpanel" {{ "hidden" if onglet != "recues" }}>
+    {% for demande in demandes %}
+    {% set resolue = demande.entraide.resolue %}
+    <article class="echange" id="demande-{{ demande.id }}">
+      {{ tete(demande.entraide.titre, demande.entraide.lieu, demande.entraide.date_besoin, resolue) }}
+      {% for aide in demande.aides %}
+      <div class="echange-personne">
+        {{ visage(aide) }}
+        <div class="echange-texte">
+          <p><a class="auteur" href="{{ aide.profil }}">{{ aide.auteur }}</a>{% if aide.nouvelle and not resolue %} <span class="etiquette don">Nouveau</span>{% endif %}</p>
+          <p>« {{ aide.message }} »</p>
+          {% if aide.acceptee or not resolue %}{{ la_joindre(aide) }}{% endif %}
+          {% if aide.acceptee %}
+          <p class="meta"><i class="ti ti-check"></i> {{ "Vous êtes en contact" if demande.entraide.besoin else "Tu lui as dit oui" }}{% if aide.le_mien %} : elle peut te joindre sur {{ aide.le_mien.libelle }}{% endif %}.</p>
+          {% elif not resolue %}
+          <button class="bouton-principal" type="button" data-prenom="{{ aide.auteur.split()[0] }}" {{ "data-anonyme" if demande.anonyme }}
+                  data-accepter="{{ url_for('entraide.accepter', identifiant=demande.id, aide=aide.id) }}"><i class="ti ti-heart-handshake"></i>Oui, merci !</button>
+          {% endif %}
+        </div>
+      </div>
+      {% else %}
+      <p class="meta">{{ "Personne n'avait répondu." if resolue else "Pas encore de réponse. La cloche te préviendra." }}</p>
+      {% endfor %}
+      {% if not resolue %}
+      <button class="bouton-discret" type="button" data-action="{{ url_for('entraide.resoudre', identifiant=demande.id) }}" data-methode="PUT"
+              {% if demande.aides %}data-question="C'est réglé ? On prévient celles qui ont proposé leur aide." data-confirmation="Oui, c'est réglé"{% endif %}><i class="ti ti-check"></i>C'est réglé</button>
+      {% endif %}
+    </article>
+    {% else %}
+    <p class="echanges-vide">Tu n'as rien demandé pour l'instant. Un besoin ? <a href="{{ url_for('entraide.page_entraide') }}">Demande un coup de main</a>.</p>
+    {% endfor %}
+  </section>
+
+  <section class="panneau" id="donnees" role="tabpanel" {{ "hidden" if onglet != "donnees" }}>
+    {% for aide in donnees %}
+    <article class="echange">
+      {{ tete(aide.titre, aide.lieu, aide.date_besoin, aide.resolue) }}
+      <div class="echange-personne">
+        {{ visage(aide) }}
+        <div class="echange-texte">
+          <p>{% if aide.profil %}<a class="auteur" href="{{ aide.profil }}">{{ aide.auteur }}</a>{% else %}<b>{{ aide.auteur }}</b>{% endif %}
+            {% if aide.acceptee %}<span class="etiquette don">{{ "Vous êtes en contact" if aide.besoin else "Elle a dit oui !" }}</span>{% elif not aide.resolue %}<span class="etiquette">En attente</span>{% endif %}</p>
+          <p>Toi : « {{ aide.message }} »</p>
+          {% if aide.acceptee %}
+          {{ la_joindre(aide) }}
+          {% elif aide.resolue %}
+          <p class="meta">Elle n'a plus besoin d'aide. Merci d'avoir proposé !</p>
+          {% else %}
+          <p class="meta">{% if aide.le_mien %}Elle peut te joindre : {{ aide.le_mien.libelle }}, {{ aide.le_mien.valeur }}. {% endif %}Si elle dit oui, tu reçois son contact.</p>
+          <button class="bouton-discret" type="button" data-action="{{ url_for('entraide.retirer_mon_aide', identifiant=aide.id) }}" data-methode="DELETE"
+                  data-question="Retirer ta proposition ? Elle ne verra plus ton message ni ton contact." data-confirmation="Oui, retirer">Retirer ma proposition</button>
+          {% endif %}
+        </div>
+      </div>
+    </article>
+    {% else %}
+    <p class="echanges-vide">Tu n'as pas encore proposé ton aide. <a href="{{ url_for('entraide.page_entraide') }}">Voir qui en a besoin</a>.</p>
+    {% endfor %}
+  </section>
+</main>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/menu.js') }}"></script>
+<script src="{{ url_for('static', filename='js/vetement.js') }}"></script>
+<script src="{{ url_for('static', filename='js/coups_de_main.js') }}"></script>
+{% endblock %}

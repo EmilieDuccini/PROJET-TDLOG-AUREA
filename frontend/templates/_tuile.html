@@ -24,6 +24,7 @@
 <button class="tuile tuile-photo" type="button" data-publication="{{ publication.id }}"
         aria-label="{{ publication.contenu or 'Publication' }}"{% if not image %} style="background: {{ publication.couleur }}"{% endif %}>
   {% if image %}<img src="{{ image }}" alt="" loading="lazy" decoding="async">{% else %}<i class="ti ti-photo"></i>{% endif %}
+  {% if publication.plusieurs_photos %}<span class="tuile-marque plusieurs" title="Plusieurs photos"><i class="ti ti-box-multiple"></i><span class="visuel-cache">Plusieurs photos</span></span>{% endif %}
   {{ marque(publication) }}
 </button>
 {% else %}

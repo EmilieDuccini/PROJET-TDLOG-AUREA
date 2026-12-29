@@ -10,6 +10,7 @@ Rien dans le site ne dépend de ce dossier.
 | Commande | Effet |
 | --- | --- |
 | `.venv/bin/python -m demo ajouter` | Ajoute les dix profils. Ne fait rien s'ils sont déjà là. |
+| `.venv/bin/python -m demo photos` | Complète les photos des profils déjà là avec des images blanches, sans toucher au reste. |
 | `.venv/bin/python -m demo reinitialiser` | Les remet comme au début. Tout ce qui a été fait avec eux est perdu. |
 | `.venv/bin/python -m demo supprimer` | Les enlève de la base, avec leurs publications, photos, likes et amitiés. |
 

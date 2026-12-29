@@ -1,8 +1,9 @@
 from flask import Blueprint, jsonify, render_template, request, session, url_for
 
 from modeles import entraide, post, utilisatrice
-from routes.accueil import LONGUEUR_TITRE, contact, vers_json
+from routes.accueil import LONGUEUR_TITRE, contact, identite, vers_json
 from routes.auth import ECOLES
+from routes.contacts import decrire, lire_contact
 from routes.outils import adresse_photo, exiger_connexion, initiales
 
 bp = Blueprint("entraide", __name__)
@@ -24,7 +25,6 @@ def page_entraide():
         besoins=entraide.BESOINS,
         campus=ECOLES,
         mon_campus=utilisatrice.trouver_par_id(session["utilisatrice_id"])["ecole"],
-        mes_demandes=[vers_json(l) for l in entraide.mes_demandes(session["utilisatrice_id"])],
     )
 
 
@@ -42,12 +42,16 @@ def demander():
         return jsonify({"erreur": "Besoin inconnu."}), 400
     if not campus:
         return jsonify({"erreur": "Indique ton campus."}), 400
+    choisi, erreur = lire_contact(request.get_json(silent=True))
+    if erreur:
+        return jsonify({"erreur": erreur}), 400
     identifiant = post.creer(
         session["utilisatrice_id"],
         "",
         anonyme=True,
         entraide={
             "titre": entraide.BESOINS[besoin]["libelle"], "lieu": campus, "besoin": besoin,
+            "contact_type": choisi[0], "contact_valeur": choisi[1],
         },
     )
     return jsonify({"id": identifiant}), 201
@@ -74,28 +78,33 @@ def aider(identifiant):
         message = "Je peux t'aider !"
     if not message:
         return jsonify({"erreur": "Écris un petit message."}), 400
-    entraide.aider(identifiant, session["utilisatrice_id"], message)
+    choisi, erreur = lire_contact(request.get_json(silent=True))
+    if erreur:
+        return jsonify({"erreur": erreur}), 400
+    entraide.aider(identifiant, session["utilisatrice_id"], message, choisi)
     return jsonify({"contact": contact(trouver_entraide(identifiant))}), 201
 
 
-@bp.get("/api/entraide/<int:identifiant>/aides")
-def lire_aides(identifiant):
+@bp.delete("/api/entraide/<int:identifiant>/aides")
+def retirer_mon_aide(identifiant):
+    if not entraide.retirer(identifiant, session["utilisatrice_id"]):
+        return jsonify({"erreur": "Elle t'a déjà dit oui : préviens-la directement."}), 409
+    return jsonify({"retiree": True})
+
+
+@bp.post("/api/entraide/<int:identifiant>/aides/<int:aide>/accepter")
+def accepter(identifiant, aide):
     ligne = trouver_entraide(identifiant)
     if ligne is None or ligne["auteur_id"] != session["utilisatrice_id"]:
         return jsonify({"erreur": "Demande introuvable."}), 404
-    aides = [
-        {
-            "auteur": aide["auteur_nom"],
-            "profil": url_for("profil.page_profil_autre", identifiant=aide["auteur_id"]),
-            "initiales": initiales(aide["auteur_nom"]),
-            "photo_profil": adresse_photo(aide["auteur_photo"]),
-            "message": aide["message"],
-            "date": aide["date_creation"],
-        }
-        for aide in entraide.lister_aides(identifiant)
-    ]
-    entraide.marquer_vues(identifiant)
-    return jsonify({"aides": aides})
+    if ligne["resolue"]:
+        return jsonify({"erreur": "Cette demande est déjà réglée."}), 409
+    choisi, erreur = lire_contact(request.get_json(silent=True))
+    if erreur:
+        return jsonify({"erreur": erreur}), 400
+    if not entraide.accepter(identifiant, aide, choisi):
+        return jsonify({"erreur": "Cette proposition n'est plus en attente."}), 409
+    return jsonify({"acceptee": True})
 
 
 @bp.put("/api/entraide/<int:identifiant>/resolue")
@@ -105,3 +114,60 @@ def resoudre(identifiant):
         return jsonify({"erreur": "Demande introuvable."}), 404
     entraide.resoudre(identifiant)
     return jsonify({"resolue": True})
+
+
+def aide_recue(aide):
+    return {
+        "id": aide["id"],
+        "auteur": aide["auteur_nom"],
+        "profil": url_for("profil.page_profil_autre", identifiant=aide["aidante_id"]),
+        "initiales": initiales(aide["auteur_nom"]),
+        "photo_profil": adresse_photo(aide["auteur_photo"]),
+        "message": aide["message"],
+        "acceptee": bool(aide["acceptee"]),
+        "nouvelle": not aide["vue"],
+        "contact": decrire(aide["contact_type"], aide["contact_valeur"]),
+        "le_mien": decrire(aide["reponse_type"], aide["reponse_valeur"]),
+    }
+
+
+def aide_donnee(aide):
+    return {
+        "id": aide["post_id"],
+        "titre": aide["titre"],
+        "lieu": aide["lieu"],
+        "date_besoin": aide["date_besoin"],
+        "besoin": aide["besoin"],
+        "resolue": bool(aide["resolue"]),
+        **identite(aide, devoilee=bool(aide["acceptee"])),
+        "message": aide["message"],
+        "acceptee": bool(aide["acceptee"]),
+        "nouvelle": not aide["vue_aidante"],
+        "contact": decrire(aide["reponse_type"], aide["reponse_valeur"]),
+        "le_mien": decrire(aide["contact_type"], aide["contact_valeur"]),
+    }
+
+
+@bp.get("/entraide/coups-de-main")
+def page_coups_de_main():
+    """Tout ce qu'on m'a proposé et tout ce que j'ai proposé, au même endroit."""
+    moi = session["utilisatrice_id"]
+    demandes = [
+        {**vers_json(ligne), "aides": [aide_recue(aide) for aide in entraide.lister_aides(ligne["id"])]}
+        for ligne in entraide.mes_demandes(moi)
+    ]
+    donnees = [aide_donnee(aide) for aide in entraide.mes_aides(moi)]
+    nouvelles = {
+        "recues": sum(
+            aide["nouvelle"] for demande in demandes if not demande["entraide"]["resolue"]
+            for aide in demande["aides"]
+        ),
+        "donnees": sum(aide["nouvelle"] for aide in donnees),
+    }
+    entraide.marquer_vues(moi)
+    onglet = request.args.get("onglet")
+    if onglet not in nouvelles:
+        onglet = "donnees" if nouvelles["donnees"] and not nouvelles["recues"] else "recues"
+    return render_template(
+        "coups_de_main.html", demandes=demandes, donnees=donnees, nouvelles=nouvelles, onglet=onglet,
+    )

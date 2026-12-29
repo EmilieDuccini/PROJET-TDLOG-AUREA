@@ -90,6 +90,11 @@ class TestRencontres(unittest.TestCase):
         client = self.client(self.moi)
         self.assertEqual(client.get("/rencontres").location, "/rencontres/photos")
         self.assertIn("Montre qui tu es", client.get("/rencontres/photos").text)
+        # Depuis le profil, « OK » y ramène, même avant la première visite de Rencontres.
+        self.assertIn("/rencontres/photos?depuis=profil", client.get("/profil").text)
+        page = client.get("/rencontres/photos?depuis=profil").text
+        self.assertIn('href="/profil">OK</a>', page)
+        self.assertNotIn("/rencontres/photos/suite", page)
         self.assertEqual(client.post("/rencontres/photos/suite").location, "/rencontres")
         self.assertEqual(client.get("/rencontres").location, "/interets")
         interet.tout_passer(self.moi)
@@ -146,20 +151,36 @@ class TestRencontres(unittest.TestCase):
 
     def test_photos_qui_decrivent(self):
         client = self.client(self.ines)
-        def envoyer(octets, legende=""):
-            return client.post("/api/photos-profil", data={
-                "photo": (io.BytesIO(octets), "p.jpg"), "legende": legende,
-            })
         jpeg = b"\xff\xd8\xff\xe0" + b"0" * 50
-        self.assertEqual(envoyer(b"pas une image").status_code, 400)
-        photo = envoyer(jpeg, "  En   mer ").get_json()["id"]
-        for _ in range(photo_profil.PHOTOS_MAX - 1):
-            self.assertEqual(envoyer(jpeg).status_code, 201)
-        self.assertEqual(envoyer(jpeg).status_code, 400)
+
+        def envoyer(type_photo, *legendes, octets=jpeg):
+            return client.post("/api/photos-profil", data={
+                "type": type_photo, "legende": list(legendes),
+                "photo": [(io.BytesIO(octets), "p.jpg") for _ in legendes],
+            })
+        self.assertEqual(envoyer("passion", "", octets=b"pas une image").status_code, 400)
+        self.assertEqual(envoyer("passion").status_code, 400)
+        self.assertEqual(envoyer("nimporte", "").status_code, 400)
+        photo = envoyer("projet", "  En   mer ").get_json()["ids"][0]
+        # Cinq photos par type : une de trop et rien n'est ajouté, mais les autres types restent libres.
+        self.assertEqual(envoyer("projet", *"abcde").status_code, 400)
+        self.assertEqual(len(envoyer("projet", "Le pont", "", "", "").get_json()["ids"]), 4)
+        self.assertEqual(envoyer("projet", "").status_code, 400)
+        self.assertEqual(envoyer("animal", "Mousse").status_code, 201)
+        # Une photo d'avant les types : gardée, rangée à la fin.
+        photo_profil.ajouter(self.ines, None, [("ancienne.jpg", "Avant")])
+        page = client.get("/rencontres/photos").text
+        self.assertIn("5 sur 5", page)
+        self.assertNotIn('data-type="projet"', page)
+        self.assertIn('data-type="animal" data-titre="Ton animal" data-places="4"', page)
+        self.assertIn("Autres photos", page)
         profils = self.client(self.moi).get("/api/rencontres").get_json()["profils"]
         carte = next(p for p in profils if p["id"] == self.ines)
-        self.assertEqual(carte["photos"][0]["legende"], "En mer")
-        self.assertIn("En mer", self.client(self.moi).get(f"/profil/{self.ines}").text)
+        self.assertEqual([p["legende"] for p in carte["photos"]],
+                         ["Mousse", "En mer", "Le pont", None, None, None, "Avant"])
+        profil = self.client(self.moi).get(f"/profil/{self.ines}").text
+        self.assertLess(profil.index("<h2>Animal</h2>"), profil.index("<h2>Projet</h2>"))
+        self.assertIn("En mer", profil)
         self.assertEqual(self.client(self.moi).delete(f"/api/photos-profil/{photo}").status_code, 404)
         self.assertEqual(client.delete(f"/api/photos-profil/{photo}").status_code, 200)
 

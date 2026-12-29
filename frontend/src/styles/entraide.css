@@ -1,13 +1,12 @@
 .quotidien,
 .zone-urgences,
-.mes-demandes,
+.mes-coups-de-main,
 .titre-fil {
   padding: 8px 14px;
 }
 
 .quotidien h2,
 .zone-urgences h2,
-.mes-demandes h2,
 .titre-fil {
   font-family: var(--font-heading);
   font-size: var(--font-size-lg);
@@ -144,30 +143,10 @@
   overflow-wrap: anywhere;
 }
 
-.reponse-recue {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin-top: 8px;
-  padding: 12px;
-  border-radius: var(--radius-lg);
-  background: var(--color-secondary);
-  text-decoration: none;
-}
-
-.reponse-recue i {
-  font-size: 22px;
-  color: var(--color-accent-light);
-}
-
-.reponse-recue b {
-  margin-left: auto;
-}
-
 @media (min-width: 900px) {
   .quotidien,
   .zone-urgences,
-  .mes-demandes,
+  .mes-coups-de-main,
   .titre-fil {
     max-width: 620px;
     margin: 0 auto;
@@ -220,4 +199,81 @@
 
 .demande-specifique small {
   display: block;
+}
+
+/* ---------- Mes coups de main ---------- */
+
+.echanges {
+  display: grid;
+  gap: 14px;
+  max-width: 620px;
+  margin: 0 auto;
+  padding: 12px 14px 90px;
+}
+
+.echanges-titre {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.echanges-titre h1 {
+  font-family: var(--font-heading);
+  font-size: 24px;
+  text-align: right;
+}
+
+.echange {
+  display: grid;
+  justify-items: start;
+  gap: 14px;
+  padding: 18px 0;
+  border-bottom: var(--border-width-thin) solid var(--color-line);
+  scroll-margin-top: 80px;
+}
+
+.echange-tete {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 10px;
+  width: 100%;
+}
+
+.echange-tete h2 {
+  font-family: var(--font-heading);
+  font-size: var(--font-size-lg);
+  overflow-wrap: anywhere;
+}
+
+.echange-tete .meta {
+  width: 100%;
+}
+
+.echange-personne {
+  display: flex;
+  gap: 12px;
+  width: 100%;
+}
+
+.echange-texte {
+  flex: 1;
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.echange-boutons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.echanges-vide {
+  padding: 40px 12px;
+  color: var(--color-border);
+  text-align: center;
 }

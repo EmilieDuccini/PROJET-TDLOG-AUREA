@@ -2,7 +2,7 @@
 on copie un numéro ou un pseudo, puis on s'écrit sur l'application de son choix."""
 from flask import Blueprint, jsonify, request, session
 
-from modeles import contact, visibilite
+from modeles import contact, utilisatrice, visibilite
 from routes.outils import exiger_connexion, lire_visibilite, telephone_valide
 
 bp = Blueprint("contacts", __name__)
@@ -12,6 +12,18 @@ CONTACTS_MAX = 8
 LONGUEUR_CONTACT = 100
 AVEC_NUMERO = ("telephone", "whatsapp")
 AVEC_PSEUDO = ("instagram", "snapchat", "telegram")
+
+
+def decrire(type_contact, valeur):
+    """De quoi afficher un contact donné. numero : de quoi appeler ou écrire un SMS, si c'est un téléphone."""
+    if type_contact not in contact.TYPES:
+        return None
+    return {
+        "libelle": contact.TYPES[type_contact]["libelle"],
+        "icone": contact.TYPES[type_contact]["icone"],
+        "valeur": valeur,
+        "numero": telephone_valide(valeur) if type_contact == "telephone" else None,
+    }
 
 
 def contacts_du_profil(compte, est_proche):
@@ -50,6 +62,38 @@ def verifier(type_contact, texte):
     if type_contact == "email" and ("@" not in valeur[1:-1] or " " in valeur):
         return None, "Cette adresse mail n'est pas valide."
     return valeur, None
+
+
+def lire_contact(donnees):
+    """Le contact choisi dans une feuille de l'entraide : ((type, valeur), None) ou (None, erreur)."""
+    choix = donnees.get("contact") if isinstance(donnees, dict) else None
+    if not isinstance(choix, dict) or choix.get("type") not in list(contact.TYPES):
+        return None, "Choisis comment te joindre."
+    valeur, erreur = verifier(choix["type"], choix.get("valeur"))
+    return (None, erreur) if erreur else ((choix["type"], valeur), None)
+
+
+@bp.get("/api/contacts")
+def mes_contacts():
+    """Mes contacts, pour en choisir un à donner. Sans rien sur le profil, l'adresse du compte."""
+    compte = utilisatrice.trouver_par_id(session["utilisatrice_id"])
+    choix = [(ligne["type"], ligne["valeur"]) for ligne in contact.lister(compte["id"])]
+    numeros = [telephone_valide(valeur) for type_contact, valeur in choix if type_contact == "telephone"]
+    if compte["telephone"] and compte["telephone"] not in numeros:
+        choix.append(("telephone", compte["telephone"]))
+    if not choix:
+        choix.append(("email", compte["email"]))
+    return jsonify({
+        "contacts": [
+            {"type": type_contact, "libelle": contact.TYPES[type_contact]["libelle"], "valeur": valeur}
+            for type_contact, valeur in choix if type_contact in contact.TYPES
+        ],
+        "types": [
+            {"code": code, "libelle": infos["libelle"], "exemple": infos["exemple"]}
+            for code, infos in contact.TYPES.items()
+        ],
+        "longueur": LONGUEUR_CONTACT,
+    })
 
 
 @bp.post("/api/contacts")

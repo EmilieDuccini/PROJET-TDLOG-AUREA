@@ -225,16 +225,16 @@ def ajouter_exemples():
         })
 
     mienne = post.creer(ids[0], "", entraide={"titre": "Une perceuse pour samedi", "lieu": "Champs-sur-Marne"})
-    entraide.aider(mienne, ids[5], "J'en ai une, passe la prendre vendredi soir !")
+    entraide.aider(mienne, ids[5], "J'en ai une, passe la prendre vendredi soir !", ("instagram", "demo.chloe.laurent"))
 
     post.creer(
         ids[1], "Superbe sortie vélo avec @Camille Roux et @Sarah Benali, on recommence quand ?",
-        photo=images[1], mentions=[ids[0], ids[2]],
+        photos=[images[1]], mentions=[ids[0], ids[2]],
     )
     post.creer(
         ids[4], "Est-ce que vous aussi vous vous sentez parfois illégitimes en école d'ingé ?", anonyme=True,
     )
-    post.creer(ids[3], "", photo=images[3])
+    post.creer(ids[3], "", photos=[images[3], images[0], images[2]])
 
     pieces = {}
     for proprietaire, titre, categorie, taille, lieu, mode, texte in VETEMENTS:
@@ -271,7 +271,7 @@ def remplir():
         post.creer(
             identifiants[i % len(identifiants)],
             contenu,
-            photo=images[i % len(images)] if avec_photo else None,
+            photos=[images[i % len(images)]] if avec_photo else [],
             nb_likes=12 + (i * 37) % 240,
             nb_commentaires=(i * 7) % 30,
             date_creation=date,

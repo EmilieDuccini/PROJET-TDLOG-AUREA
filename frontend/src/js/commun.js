@@ -193,6 +193,49 @@ function champFeuille(corps, libelle, balise, proprietes) {
   return champ;
 }
 
+// Où me joindre : un de mes contacts, ou un autre qui ne sera donné qu'à elle.
+// Renvoie la fonction qui lit le choix au moment de valider.
+function champContact(corps, libelle, { contacts, types, longueur }) {
+  const choix = champFeuille(corps, libelle, "select", {});
+  choix.append(
+    ...contacts.map((contact, rang) => new Option(`${contact.libelle} : ${contact.valeur}`, rang)),
+    new Option("Un autre contact…", "nouveau")
+  );
+  const type = champFeuille(corps, "Sur quoi ?", "select", {});
+  type.append(...types.map(({ code, libelle: nom }) => new Option(nom, code)));
+  const valeur = champFeuille(corps, "Ton numéro, ton pseudo ou ton adresse", "input", {
+    type: "text", maxLength: longueur, autocomplete: "off", autocapitalize: "none",
+  });
+  const actualiser = () => {
+    const nouveau = choix.value === "nouveau";
+    type.parentElement.hidden = !nouveau;
+    valeur.parentElement.hidden = !nouveau;
+    valeur.placeholder = types[type.selectedIndex].exemple;
+  };
+  choix.addEventListener("change", actualiser);
+  type.addEventListener("change", actualiser);
+  actualiser();
+  return () => {
+    if (choix.value === "nouveau") {
+      return { type: type.value, valeur: valeur.value };
+    }
+    const contact = contacts[choix.value];
+    return { type: contact.type, valeur: contact.valeur };
+  };
+}
+
+// Une feuille qui demande un contact : on charge les miens avant de l'ouvrir.
+async function ouvrirFeuilleContact(construire) {
+  try {
+    const mesContacts = await appeler("/api/contacts");
+    if (!document.querySelector("dialog.feuille")) {
+      ouvrirFeuille((corps, fermer) => construire(corps, fermer, (libelle) => champContact(corps, libelle, mesContacts)));
+    }
+  } catch (erreur) {
+    afficherMessage(erreur.message);
+  }
+}
+
 function validerFeuille(corps, libelle, action) {
   const etat = creer("p", "etat-erreur");
   etat.setAttribute("role", "status");

@@ -1,43 +1,67 @@
-// Photos qui décrivent une personne : choix du fichier, légende, envoi.
-const album = document.getElementById("album");
-const etatAlbum = document.getElementById("etat");
+// Photos qui décrivent une personne : choix des fichiers d'un type, légendes, envoi.
+const albums = document.getElementById("albums");
 
-function proposerLegende(photo, idee) {
-  const adresse = URL.createObjectURL(photo);
+function proposerLegendes(photos, { type, titre }, avertissement) {
   ouvrirFeuille((corps) => {
-    const image = creer("img", "apercu-photo");
-    image.src = adresse;
-    image.alt = "";
-    corps.append(creer("p", "feuille-titre", "Ajouter cette photo"), image);
-    const legende = champFeuille(corps, "Une petite légende (facultatif)", "input", {
-      type: "text", maxLength: Number(album.dataset.longueur), placeholder: idee, autocomplete: "off",
+    corps.append(creer("p", "feuille-titre", photos.length > 1 ? `Ajouter ces ${photos.length} photos` : "Ajouter cette photo"));
+    if (avertissement) {
+      corps.append(creer("p", "feuille-note", avertissement));
+    }
+    const legendes = photos.map((photo, rang) => {
+      const image = creer("img");
+      image.src = URL.createObjectURL(photo);
+      image.alt = photos.length > 1 ? `Photo ${rang + 1}` : "";
+      const champ = champFeuille(corps, "Une petite légende (facultatif)", "input", {
+        type: "text", maxLength: Number(albums.dataset.longueur), placeholder: titre, autocomplete: "off",
+      });
+      champ.parentElement.classList.add("photo-a-legender");
+      champ.parentElement.prepend(image);
+      return champ;
     });
     validerFeuille(corps, "Ajouter", async () => {
       const donnees = new FormData();
-      donnees.append("photo", photo, "photo.jpg");
-      donnees.append("legende", legende.value);
+      donnees.append("type", type);
+      photos.forEach((photo, rang) => {
+        donnees.append("photo", photo, "photo.jpg");
+        donnees.append("legende", legendes[rang].value);
+      });
       await appeler("/api/photos-profil", { method: "POST", body: donnees });
       window.location.reload();
     });
   });
 }
 
-album.querySelectorAll("input[type=file]").forEach((champ) => {
+albums.querySelectorAll("input[type=file]").forEach((champ) => {
   champ.addEventListener("change", async () => {
-    if (!champ.files.length) {
+    const places = Number(champ.dataset.places);
+    const fichiers = [...champ.files];
+    champ.value = "";
+    if (!fichiers.length) {
       return;
     }
-    etatAlbum.textContent = "";
-    try {
-      proposerLegende(await reduirePhoto(champ.files[0]), champ.dataset.idee);
-    } catch (erreur) {
-      etatAlbum.textContent = "Ce fichier n'est pas une image lisible. Essaie en JPEG ou PNG.";
+    const messages = [];
+    if (fichiers.length > places) {
+      messages.push(places > 1
+        ? `Il reste ${places} places dans « ${champ.dataset.titre} » : les dernières photos n'ont pas été prises.`
+        : `Il reste une place dans « ${champ.dataset.titre} » : seule la première photo a été prise.`);
     }
-    champ.value = "";
+    const photos = [];
+    for (const fichier of fichiers.slice(0, places)) {
+      try {
+        photos.push(await reduirePhoto(fichier));
+      } catch (erreur) {
+        messages.push(`« ${fichier.name} » n'est pas une image lisible. Essaie en JPEG ou PNG.`);
+      }
+    }
+    if (photos.length) {
+      proposerLegendes(photos, champ.dataset, messages.join(" "));
+    } else {
+      afficherMessage(messages.join(" "));
+    }
   });
 });
 
-album.querySelectorAll("[data-retirer-photo]").forEach((bouton) => {
+albums.querySelectorAll("[data-retirer-photo]").forEach((bouton) => {
   bouton.addEventListener("click", () => {
     confirmer("Retirer cette photo ?", "Retirer", async () => {
       try {

@@ -1,6 +1,7 @@
 import os
 import tempfile
 import unittest
+from collections import Counter
 from pathlib import Path
 
 os.environ["DATABASE"] = str(Path(tempfile.mkdtemp()) / "test.db")
@@ -23,7 +24,9 @@ class TestDemo(unittest.TestCase):
     def test_donnees_valides(self):
         for profil in profils.PROFILS:
             self.assertIn(profil["ecole"], ECOLES)
-            self.assertLess(len(profil["photos"]), photo_profil.PHOTOS_MAX)
+            types = Counter(type_photo for _, type_photo, _ in profil["photos"])
+            self.assertLessEqual(types.keys(), photo_profil.TYPES.keys())
+            self.assertLessEqual(max(types.values()), photo_profil.PHOTOS_PAR_TYPE)
             for type_contact, valeur in profil["contacts"]:
                 self.assertIn(type_contact, TYPES)
                 self.assertEqual(verifier(type_contact, valeur), (valeur, None))
@@ -51,12 +54,19 @@ class TestDemo(unittest.TestCase):
                 installation.ajouter()
                 compter = lambda table: get_db().execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0]
                 self.assertEqual((compter("utilisatrice"), compter("post")), (11, 40))
-                nb_photos = sum(len(profil["photos"]) for profil in profils.PROFILS)
+                nb_photos = compter("photo_profil")
+                for profil in profils.PROFILS:
+                    compte = utilisatrice.trouver_par_email(installation.email_de(profil))
+                    par_type = Counter(photo["type"] for photo in photo_profil.lister(compte["id"]))
+                    self.assertEqual(par_type.keys(), photo_profil.TYPES.keys())
+                    self.assertGreaterEqual(sum(par_type.values()), 10)
+                    self.assertLessEqual(max(par_type.values()), photo_profil.PHOTOS_PAR_TYPE)
+                installation.completer()  # rien à ajouter la deuxième fois
                 choix = 2 + 2 * len(profils.AMIES) + len(profils.DEMANDES)
                 self.assertEqual((compter("photo_profil"), compter("rencontre")), (nb_photos, choix))
                 installation.supprimer()
                 self.assertIsNotNone(utilisatrice.trouver_par_id(camille))
-                for table in ("post", "aime", "commentaire", "contact", "gout", "evenement", "entraide", "vetement",
+                for table in ("post", "aime", "commentaire", "contact", "gout", "evenement", "entraide", "vetement", "photo_post",
                               "photo_profil", "rencontre"):
                     self.assertEqual(compter(table), 0, table)
                 self.assertEqual(list((Path(dossier) / "photos").iterdir()), [])

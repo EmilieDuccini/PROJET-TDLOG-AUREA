@@ -1,4 +1,4 @@
-// Carte d'une publication, commune à l'accueil et aux profils.
+// Carte d'une publication, commune au fil et aux profils.
 const adresseApi = "/api/posts";
 
 async function supprimer(donnees, article, apresChangement) {
@@ -70,6 +70,73 @@ function blocPhoto(adresse) {
   image.src = adresse;
   photo.appendChild(image);
   return photo;
+}
+
+// Une photo seule, ou plusieurs qu'on fait glisser. Le glissement est celui du navigateur
+// (scroll-snap, voir accueil.css) ; ici on ne tient que le compteur, les points et les flèches.
+function blocPhotos(adresses, lien) {
+  const diapos = adresses.map((adresse, rang) => {
+    const photo = blocPhoto(adresse);
+    if (adresses.length > 1) {
+      photo.querySelector("img").alt = `Photo ${rang + 1} sur ${adresses.length}`;
+    }
+    if (!lien) {
+      return photo;
+    }
+    const cadre = creer("a", "photo-lien");
+    cadre.href = lien;
+    cadre.setAttribute("aria-label", adresses.length > 1 ? `Voir la publication, photo ${rang + 1} sur ${adresses.length}` : "Voir la publication");
+    cadre.appendChild(photo);
+    return cadre;
+  });
+  if (diapos.length === 1) {
+    return diapos[0];
+  }
+
+  const bloc = creer("div", "diapo");
+  const cadre = creer("div", "diapo-cadre");
+  const piste = creer("div", "diapo-piste");
+  piste.tabIndex = 0;
+  piste.setAttribute("role", "group");
+  piste.setAttribute("aria-label", `${diapos.length} photos à faire glisser`);
+  piste.append(...diapos);
+  const compte = creer("span", "diapo-compte");
+  const avant = bouton("diapo-fleche avant", "Photo précédente", "chevron-left");
+  const apres = bouton("diapo-fleche apres", "Photo suivante", "chevron-right");
+  const points = creer("div", "diapo-points");
+  points.setAttribute("aria-hidden", "true");
+  points.append(...diapos.map(() => creer("span")));
+  cadre.append(piste, compte, avant, apres);
+  bloc.append(cadre, points);
+
+  let rang = 0;
+  const afficherRang = () => {
+    compte.textContent = `${rang + 1}/${diapos.length}`;
+    avant.disabled = rang === 0;
+    apres.disabled = rang === diapos.length - 1;
+    [...points.children].forEach((point, i) => point.classList.toggle("actif", i === rang));
+  };
+  const aller = (cible) => {
+    piste.scrollTo({ left: Math.max(0, Math.min(cible, diapos.length - 1)) * piste.clientWidth });
+  };
+  piste.addEventListener("scroll", () => {
+    const nouveau = Math.round(piste.scrollLeft / piste.clientWidth);
+    if (nouveau !== rang) {
+      rang = nouveau;
+      afficherRang();
+    }
+  }, { passive: true });
+  avant.addEventListener("click", () => aller(rang - 1));
+  apres.addEventListener("click", () => aller(rang + 1));
+  piste.addEventListener("keydown", (evenement) => {
+    const pas = { ArrowLeft: -1, ArrowRight: 1 }[evenement.key];
+    if (pas) {
+      evenement.preventDefault();
+      aller(rang + pas);
+    }
+  });
+  afficherRang();
+  return bloc;
 }
 
 function carteSquelette() {
@@ -285,42 +352,70 @@ function blocEvenement(donnees) {
   return bloc;
 }
 
-function blocContact(contact) {
+// Le même contact à copier que sur les profils (voir _contacts.html).
+function ligneContact({ libelle, icone: nomIcone, valeur }) {
+  const liste = creer("ul", "contacts-liste");
+  const ligne = creer("li", "contact");
+  const texte = creer("span", "contact-texte");
+  texte.append(creer("small", "", libelle), creer("b", "", valeur));
+  const copie = creer("button", "contact-copier");
+  copie.type = "button";
+  copie.dataset.copier = valeur;
+  copie.setAttribute("aria-label", `Copier : ${libelle}`);
+  copie.append(icone("copy"), creer("span", "", "Copier"));
+  ligne.append(icone(nomIcone), texte, copie);
+  liste.appendChild(ligne);
+  return liste;
+}
+
+function blocContact(contact, phrase) {
   const bloc = creer("div", "bloc-contact");
   const texte = creer("div", "bloc-infos");
-  texte.append(lienProfil(contact, "auteur", contact.auteur), creer("p", "meta", contact.ecole));
+  texte.append(lienProfil(contact, "auteur", contact.auteur), creer("p", "meta", phrase));
   bloc.append(lienAvatar(contact), texte);
   const boutons = creer("div", "bloc-pied");
-  if (contact.telephone) {
-    [["phone", "Appeler", "tel"], ["message", "SMS", "sms"]].forEach(([nomIcone, libelle, protocole]) => {
-      const lien = creer("a", "bouton-principal");
-      lien.href = `${protocole}:${contact.telephone}`;
-      lien.append(icone(nomIcone), creer("span", "", libelle));
-      boutons.appendChild(lien);
-    });
-    texte.appendChild(creer("p", "", contact.telephone));
+  if (contact.moyen) {
+    bloc.appendChild(ligneContact(contact.moyen));
+    if (contact.moyen.numero) {
+      [["phone", "Appeler", "tel"], ["message", "SMS", "sms"]].forEach(([nomIcone, libelle, protocole]) => {
+        const lien = creer("a", "bouton-principal");
+        lien.href = `${protocole}:${contact.moyen.numero}`;
+        lien.append(icone(nomIcone), creer("span", "", libelle));
+        boutons.appendChild(lien);
+      });
+    }
   }
   boutons.appendChild(lienProfil(contact, "bouton-discret", "Voir son profil"));
   bloc.appendChild(boutons);
   return bloc;
 }
 
+function expliquerAide(donnees) {
+  if (donnees.entraide.besoin) {
+    return "En confirmant, vous voyez le nom et le contact l'une de l'autre, pour vous retrouver tout de suite.";
+  }
+  if (donnees.anonyme) {
+    return "Elle verra ton nom, ton message et ce contact. Sa demande est anonyme : tu sauras qui elle est si elle te dit oui.";
+  }
+  return "Elle verra ton nom, ton message et ce contact. Si elle te dit oui, tu reçois le sien.";
+}
+
 function proposerAide(donnees, apres) {
   const urgent = Boolean(donnees.entraide.besoin);
-  ouvrirFeuille((corps, fermer) => {
+  ouvrirFeuilleContact((corps, fermer, demanderContact) => {
     corps.append(
       creer("p", "feuille-titre", `Aider : ${donnees.entraide.titre}`),
-      creer("p", "feuille-note", urgent
-        ? "En confirmant, elle voit ton nom et toi tu vois son profil, pour vous contacter."
-        : "Elle recevra ton message et ton nom.")
+      creer("p", "feuille-note", expliquerAide(donnees))
     );
     const message = champFeuille(corps, urgent ? "Un petit mot (facultatif)" : "Ton message", "textarea", {
-      rows: 3, maxLength: 300, placeholder: "J'en ai ! Je suis près de l'entrée, pull vert.",
+      rows: 3, maxLength: 300, placeholder: urgent ? "J'en ai ! Je suis près de l'entrée, pull vert." : "J'en ai un, je peux te le prêter samedi.",
     });
+    const lireContact = demanderContact("Où peut-elle te joindre ?");
+    corps.appendChild(creer("p", "feuille-note", "Elle seule verra ce contact."));
     validerFeuille(corps, urgent ? "Je peux aider" : "Envoyer", async () => {
-      const reponse = await envoyerJson(`/api/entraide/${donnees.id}/aides`, { message: message.value });
+      const reponse = await envoyerJson(`/api/entraide/${donnees.id}/aides`, { message: message.value, contact: lireContact() });
       fermer();
-      afficherMessage(urgent ? "Merci ! Tu peux maintenant la contacter." : "Merci ! Ton message est envoyé.");
+      afficherMessage(urgent ? "Merci ! Tu peux maintenant la contacter." : "Merci ! La cloche te préviendra si elle dit oui.");
       donnees.entraide.contact = reponse.contact;
       donnees.entraide.aidee_par_moi = true;
       apres();
@@ -328,25 +423,11 @@ function proposerAide(donnees, apres) {
   });
 }
 
-function voirAides(donnees) {
-  ouvrirFeuille(async (corps) => {
-    corps.appendChild(creer("p", "feuille-titre", "Réponses reçues"));
-    try {
-      const { aides } = await appeler(`/api/entraide/${donnees.id}/aides`);
-      if (!aides.length) {
-        corps.appendChild(creer("p", "feuille-note", "Personne n'a répondu pour l'instant."));
-      }
-      aides.forEach((aide) => {
-        const ligne = creer("div", "commentaire");
-        const texte = creer("div", "commentaire-corps");
-        texte.append(lienProfil(aide, "auteur", aide.auteur), creer("p", "", aide.message), creer("span", "meta", depuis(aide.date)));
-        ligne.append(lienAvatar(aide), texte);
-        corps.appendChild(ligne);
-      });
-    } catch (erreur) {
-      corps.appendChild(creer("p", "feuille-note", erreur.message));
-    }
-  });
+function versCoupsDeMain(classe, nomIcone, libelle, suite) {
+  const lien = creer("a", classe);
+  lien.href = `/entraide/coups-de-main?onglet=${suite}`;
+  lien.append(icone(nomIcone), creer("span", "", libelle));
+  return lien;
 }
 
 function boutonsEntraide(donnees, apres) {
@@ -357,12 +438,14 @@ function boutonsEntraide(donnees, apres) {
     return pied;
   }
   if (donnees.a_moi) {
-    const voir = creer("button", "bouton-principal", `Voir les réponses (${entraide.aides})`);
-    voir.type = "button";
-    voir.addEventListener("click", () => voirAides(donnees));
+    if (entraide.aides) {
+      pied.appendChild(versCoupsDeMain("bouton-principal", "message-heart", `Voir les réponses (${entraide.aides})`, `recues#demande-${donnees.id}`));
+    } else {
+      pied.appendChild(creer("span", "meta", "Pas encore de réponse"));
+    }
     const regler = creer("button", "bouton-discret", "C'est réglé");
     regler.type = "button";
-    regler.addEventListener("click", async () => {
+    const marquerReglee = async () => {
       try {
         await appeler(`/api/entraide/${donnees.id}/resolue`, { method: "PUT" });
         entraide.resolue = true;
@@ -370,16 +453,27 @@ function boutonsEntraide(donnees, apres) {
       } catch (erreur) {
         afficherMessage(erreur.message);
       }
+    };
+    regler.addEventListener("click", () => {
+      if (entraide.aides) {
+        confirmer("C'est réglé ? On prévient celles qui ont proposé leur aide.", "Oui, c'est réglé", marquerReglee);
+      } else {
+        marquerReglee();
+      }
     });
-    pied.append(voir, regler);
+    pied.appendChild(regler);
     return pied;
   }
   if (entraide.contact) {
-    return blocContact(entraide.contact);
+    return blocContact(entraide.contact, entraide.besoin ? entraide.contact.ecole : "Elle a dit oui à ton aide");
   }
-  const aider = creer("button", entraide.aidee_par_moi ? "bouton-principal choisi" : "bouton-principal");
+  if (entraide.aidee_par_moi) {
+    pied.appendChild(versCoupsDeMain("bouton-principal choisi", "check", "Aide proposée", "donnees"));
+    return pied;
+  }
+  const aider = creer("button", "bouton-principal");
   aider.type = "button";
-  aider.append(icone(entraide.aidee_par_moi ? "check" : "heart-handshake"), creer("span", "", entraide.aidee_par_moi ? "Message envoyé" : "Je peux aider"));
+  aider.append(icone("heart-handshake"), creer("span", "", "Je peux aider"));
   aider.addEventListener("click", () => proposerAide(donnees, apres));
   pied.appendChild(aider);
   return pied;
@@ -443,8 +537,8 @@ function carte(donnees, apresChangement) {
     article.appendChild(blocEntraide(donnees));
   }
 
-  if (donnees.photo) {
-    article.appendChild(blocPhoto(donnees.photo));
+  if (donnees.photos.length) {
+    article.appendChild(blocPhotos(donnees.photos));
   } else if (donnees.avec_photo) {
     const photo = creer("div", "photo prete");
     photo.style.background = donnees.couleur_photo;

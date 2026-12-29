@@ -29,15 +29,22 @@ SELECTION = (
     "FROM vetement JOIN utilisatrice ON utilisatrice.id = vetement.proprietaire_id "
 )
 
+# Ce que :moi peut vraiment emprunter ou recevoir : disponible, chez une autre, pas en sourdine.
+EMPRUNTABLE = (
+    f"{VETEMENT_AUTORISE} AND vetement.disponible = 1 AND vetement.proprietaire_id <> :moi "
+    "AND vetement.proprietaire_id NOT IN "
+    "(SELECT masquee_id FROM sourdine WHERE utilisatrice_id = :moi)"
+)
+
 
 def lister(lectrice_id, avant_id=None, limite=12, recherche="", categorie=None,
-           taille=None, mode=None, lieu="", proprietaire_id=None):
+           taille=None, mode=None, lieu="", proprietaire_id=None, empruntables=False):
     parametres = {
         "moi": lectrice_id, "avant": avant_id, "limite": limite, "categorie": categorie,
         "taille": taille, "mode": mode, "proprietaire": proprietaire_id,
         "lieu": simplifier(lieu).strip(),
     }
-    filtres = [VETEMENT_AUTORISE]
+    filtres = [EMPRUNTABLE if empruntables else VETEMENT_AUTORISE]
     if proprietaire_id is None:
         filtres.append(
             "vetement.proprietaire_id NOT IN "
@@ -69,6 +76,16 @@ def lister(lectrice_id, avant_id=None, limite=12, recherche="", categorie=None,
         SELECTION + "WHERE " + " AND ".join(filtres) + " ORDER BY vetement.id DESC LIMIT :limite",
         parametres,
     ).fetchall()
+
+
+def proposer(lectrice_id, categories):
+    """Le dernier vêtement disponible, chez une autre, parmi ces catégories."""
+    trous = ", ".join(f":c{rang}" for rang in range(len(categories)))
+    return get_db().execute(
+        SELECTION + f"WHERE vetement.categorie IN ({trous}) AND {EMPRUNTABLE} "
+        "ORDER BY vetement.id DESC LIMIT 1",
+        {"moi": lectrice_id, **{f"c{rang}": code for rang, code in enumerate(categories)}},
+    ).fetchone()
 
 
 def trouver(identifiant):
@@ -117,9 +134,10 @@ def supprimer(identifiant, proprietaire_id):
 
 
 def compter_par_categorie(lectrice_id):
+    """Les nombres de l'armoire : les mêmes vêtements que dans la vitrine."""
     lignes = get_db().execute(
         "SELECT vetement.categorie, COUNT(*) AS n FROM vetement "
         "JOIN utilisatrice ON utilisatrice.id = vetement.proprietaire_id "
-        f"WHERE {VETEMENT_AUTORISE} GROUP BY vetement.categorie", {"moi": lectrice_id}
+        f"WHERE {EMPRUNTABLE} GROUP BY vetement.categorie", {"moi": lectrice_id}
     ).fetchall()
     return {ligne["categorie"]: ligne["n"] for ligne in lignes}

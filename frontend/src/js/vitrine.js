@@ -35,7 +35,10 @@ async function chargerVitrine() {
     vitrine.append(...donnees.vetements.map(carteVetement));
     suivant = donnees.suivant;
     finie = suivant === null;
-    etatVitrine.textContent = vitrine.children.length ? "" : "Aucun vêtement ne correspond. Essaie d'enlever un filtre.";
+    const messageVide = criteres().toString()
+      ? "Aucun vêtement ne correspond. Essaie d'enlever un filtre."
+      : "Rien à emprunter pour l'instant. Repasse bientôt !";
+    etatVitrine.textContent = vitrine.children.length ? "" : messageVide;
     occupee = false;
     if (!finie && document.documentElement.scrollHeight <= window.innerHeight + 300) {
       chargerVitrine();
@@ -87,3 +90,8 @@ window.addEventListener("scroll", () => {
 });
 
 chargerVitrine();
+
+// On arrive par la loupe d'une page Garde-robe : prête à écrire.
+if (window.location.hash === "#chercher") {
+  formulaireFiltres.elements.q.focus();
+}

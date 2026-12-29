@@ -73,6 +73,10 @@ a.bouton-discret:active,
   font-size: var(--font-size-sm);
 }
 
+.champ-feuille[hidden] {
+  display: none;
+}
+
 .feuille-note,
 .feuille-info,
 .etat-erreur {
@@ -572,4 +576,27 @@ a.bouton-discret:active,
 
 .bloc-contact .bloc-pied {
   width: 100%;
+}
+
+/* Ici et pas dans accueil.css : la cloche montre des visages sur toutes les pages. */
+.avatar {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: var(--radius-full);
+  background: var(--color-secondary);
+  color: var(--color-accent-light);
+  font-family: var(--font-heading);
+  font-weight: var(--font-weight-bold);
+  font-size: var(--font-size-sm);
+  text-decoration: none;
+}
+
+.avatar img {
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  object-fit: cover;
 }

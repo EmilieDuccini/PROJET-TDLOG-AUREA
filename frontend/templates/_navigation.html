@@ -1,3 +1,11 @@
+{# La loupe ne cherche que dans l'onglet où on est. Rencontres n'en a pas : on y découvre, on n'y cherche pas. #}
+{% set loupes = {
+  "fil": ("publications", "Chercher une publication"),
+  "evenements": ("evenements", "Chercher un événement"),
+  "entraide": ("entraide", "Chercher dans l'entraide"),
+  "profil": ("profils", "Chercher un profil"),
+} %}
+{% set genre_loupe, libelle_loupe = loupes.get(page_active, (none, "Rechercher")) %}
 {% if sans_entete %}
 <button class="bouton-rond burger-flottant" id="burger" type="button" aria-label="Ouvrir le menu">
   <i class="ti ti-menu-2"></i>
@@ -6,13 +14,27 @@
 <header class="entete">
   <button class="bouton-rond" id="burger" type="button" aria-label="Ouvrir le menu">
     <i class="ti ti-menu-2"></i>
-    {% if nouvelles_garde_robe or nouvelles_entraide or nouvelles_rencontres %}<span class="point"></span>{% endif %}
   </button>
   <a class="logo" href="{{ url_for('accueil.page_accueil') }}">AURÉA</a>
-  <a class="bouton-rond" href="{{ url_for('recherche.page_recherche') }}" aria-label="Rechercher">
-    <i class="ti ti-search"></i>
-  </a>
+  <div class="entete-actions">
+    {% if page_active == "garde-robe" %}
+    <a class="bouton-rond" href="{{ url_for('garde_robe.page_vitrine', _anchor='chercher') }}" aria-label="Chercher un vêtement">
+      <i class="ti ti-search"></i>
+    </a>
+    {% elif page_active != "rencontres" %}
+    <a class="bouton-rond" href="{{ url_for('recherche.page_recherche', genre=genre_loupe) }}" aria-label="{{ libelle_loupe }}">
+      <i class="ti ti-search"></i>
+    </a>
+    {% endif %}
+    <button class="bouton-rond cloche" id="cloche" type="button" aria-haspopup="dialog" aria-expanded="false"
+            aria-label="Pour toi{{ " : on t'attend" if on_t_attend }}" data-api="{{ url_for('notifications.api_notifications') }}"
+            data-rencontres="{{ url_for('rencontres.page_rencontres') }}">
+      <i class="ti ti-bell"></i><span class="cloche-libelle">Pour toi</span>
+      {% if on_t_attend %}<span class="point"></span>{% endif %}
+    </button>
+  </div>
 </header>
+<script src="{{ url_for('static', filename='js/cloche.js') }}" defer></script>
 {% endif %}
 
 <div class="tiroir" id="tiroir">
@@ -22,15 +44,12 @@
     <a class="lien-menu {{ 'actif' if page_active == 'accueil' }}" href="{{ url_for('accueil.page_accueil') }}">
       <i class="ti ti-home"></i>Accueil
     </a>
-    <a class="lien-menu {{ 'actif' if page_active == 'profil' }}" href="{{ url_for('profil.page_profil') }}">
-      <i class="ti ti-user"></i>Mon profil
+    <a class="lien-menu {{ 'actif' if page_active == 'rencontres' }}" href="{{ url_for('rencontres.page_rencontres') }}">
+      <i class="ti ti-users"></i>Rencontres
+      {% if nouvelles_rencontres %}<span class="pastille">{{ nouvelles_rencontres }}</span>{% endif %}
     </a>
-    <a class="lien-menu {{ 'actif' if page_active == 'recherche' }}" href="{{ url_for('recherche.page_recherche') }}">
-      <i class="ti ti-search"></i>Recherche
-    </a>
-    <a class="lien-menu {{ 'actif' if page_active == 'garde-robe' }}" href="{{ url_for('garde_robe.page_armoire') }}">
-      <i class="ti ti-hanger"></i>Garde-robe
-      {% if nouvelles_garde_robe %}<span class="pastille">{{ nouvelles_garde_robe }}</span>{% endif %}
+    <a class="lien-menu {{ 'actif' if page_active == 'fil' }}" href="{{ url_for('accueil.page_fil') }}">
+      <i class="ti ti-layout-list"></i>Le fil
     </a>
     <a class="lien-menu {{ 'actif' if page_active == 'evenements' }}" href="{{ url_for('evenements.page_evenements') }}">
       <i class="ti ti-calendar-event"></i>Événements
@@ -39,9 +58,15 @@
       <i class="ti ti-heart-handshake"></i>Entraide
       {% if nouvelles_entraide %}<span class="pastille">{{ nouvelles_entraide }}</span>{% endif %}
     </a>
-    <a class="lien-menu {{ 'actif' if page_active == 'rencontres' }}" href="{{ url_for('rencontres.page_rencontres') }}">
-      <i class="ti ti-users"></i>Rencontres
-      {% if nouvelles_rencontres %}<span class="pastille">{{ nouvelles_rencontres }}</span>{% endif %}
+    <a class="lien-menu {{ 'actif' if page_active == 'garde-robe' }}" href="{{ url_for('garde_robe.page_armoire') }}">
+      <i class="ti ti-hanger"></i>Garde-robe
+      {% if nouvelles_garde_robe %}<span class="pastille">{{ nouvelles_garde_robe }}</span>{% endif %}
+    </a>
+    <a class="lien-menu {{ 'actif' if page_active == 'recherche' }}" href="{{ url_for('recherche.page_recherche') }}">
+      <i class="ti ti-search"></i>Recherche
+    </a>
+    <a class="lien-menu {{ 'actif' if page_active == 'profil' }}" href="{{ url_for('profil.page_profil') }}">
+      <i class="ti ti-user"></i>Mon profil
     </a>
     <div class="menu-bas">
       <label class="lien-menu petit bascule-theme">
@@ -57,13 +82,10 @@
 <nav class="barre" aria-label="Accès rapide">
   {% for nom, libelle, icone, adresse in [
     ("accueil", "Accueil", "home", url_for("accueil.page_accueil")),
-    ("garde-robe", "Garde-robe", "hanger", url_for("garde_robe.page_armoire")),
-    ("evenements", "Événements", "calendar-event", url_for("evenements.page_evenements")),
-    ("entraide", "Entraide", "heart-handshake", url_for("entraide.page_entraide")),
+    ("rencontres", "Rencontres", "users", url_for("rencontres.page_rencontres")),
   ] %}
-  <a class="barre-lien {{ 'actif' if page_active == nom }}" href="{{ adresse }}" aria-label="{{ libelle }}" {% if page_active == nom %}aria-current="page"{% endif %}>
-    <i class="ti ti-{{ icone }}"></i>
-    {% if (nom == "garde-robe" and nouvelles_garde_robe) or (nom == "entraide" and nouvelles_entraide) %}<span class="point"></span>{% endif %}
+  <a class="barre-lien {{ 'actif' if page_active == nom }}" href="{{ adresse }}" {% if page_active == nom %}aria-current="page"{% endif %}>
+    <i class="ti ti-{{ icone }}"></i>{{ libelle }}
   </a>
   {% endfor %}
 </nav>

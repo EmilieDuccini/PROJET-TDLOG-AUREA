@@ -31,6 +31,16 @@ CREATE TABLE IF NOT EXISTS post (
     FOREIGN KEY (auteur_id) REFERENCES utilisatrice (id) ON DELETE CASCADE
 );
 
+-- Les photos d'une publication à partir de la deuxième, dans l'ordre où elles défilent.
+-- La première reste dans post.photo : c'est la couverture, montrée seule dans les grilles.
+CREATE TABLE IF NOT EXISTS photo_post (
+    post_id INTEGER NOT NULL,
+    rang INTEGER NOT NULL CHECK (rang >= 2),
+    fichier TEXT NOT NULL,
+    PRIMARY KEY (post_id, rang),
+    FOREIGN KEY (post_id) REFERENCES post (id) ON DELETE CASCADE
+);
+
 -- Un like = une ligne. La clé primaire empêche d'aimer deux fois la même publication.
 -- post.nb_likes ne contient que les likes fictifs de seed.py ; ils s'ajoutent à ceux d'ici.
 CREATE TABLE IF NOT EXISTS aime (
@@ -43,12 +53,16 @@ CREATE TABLE IF NOT EXISTS aime (
 );
 
 -- Le nombre affiché est compté ici ; post.nb_commentaires (chiffre fictif de seed.py) n'est plus lu.
+-- Les réponses n'ont qu'un niveau. parent_id : le commentaire sous lequel une réponse est rangée.
+-- reponse_a_id : la personne citée avec un « @ », seulement quand on répond à une réponse.
 CREATE TABLE IF NOT EXISTS commentaire (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     post_id INTEGER NOT NULL,
     auteur_id INTEGER NOT NULL,
     contenu TEXT NOT NULL,
     date_creation TEXT NOT NULL DEFAULT (datetime('now')),
+    parent_id INTEGER REFERENCES commentaire (id) ON DELETE CASCADE,
+    reponse_a_id INTEGER REFERENCES utilisatrice (id) ON DELETE SET NULL,
     FOREIGN KEY (post_id) REFERENCES post (id) ON DELETE CASCADE,
     FOREIGN KEY (auteur_id) REFERENCES utilisatrice (id) ON DELETE CASCADE
 );
@@ -107,6 +121,7 @@ CREATE TABLE IF NOT EXISTS evenement (
 CREATE TABLE IF NOT EXISTS participation (
     post_id INTEGER NOT NULL,
     utilisatrice_id INTEGER NOT NULL,
+    seule INTEGER NOT NULL DEFAULT 0 CHECK (seule IN (0, 1)),
     PRIMARY KEY (post_id, utilisatrice_id),
     FOREIGN KEY (post_id) REFERENCES evenement (post_id) ON DELETE CASCADE,
     FOREIGN KEY (utilisatrice_id) REFERENCES utilisatrice (id) ON DELETE CASCADE
@@ -119,6 +134,8 @@ CREATE TABLE IF NOT EXISTS entraide (
     date_besoin TEXT,
     besoin TEXT,
     resolue INTEGER NOT NULL DEFAULT 0 CHECK (resolue IN (0, 1)),
+    contact_type TEXT,
+    contact_valeur TEXT,
     FOREIGN KEY (post_id) REFERENCES post (id) ON DELETE CASCADE
 );
 
@@ -128,6 +145,12 @@ CREATE TABLE IF NOT EXISTS aide (
     aidante_id INTEGER NOT NULL,
     message TEXT NOT NULL,
     vue INTEGER NOT NULL DEFAULT 0,
+    contact_type TEXT,
+    contact_valeur TEXT,
+    acceptee INTEGER NOT NULL DEFAULT 0 CHECK (acceptee IN (0, 1)),
+    reponse_type TEXT,
+    reponse_valeur TEXT,
+    vue_aidante INTEGER NOT NULL DEFAULT 1,
     date_creation TEXT NOT NULL DEFAULT (datetime('now')),
     UNIQUE (post_id, aidante_id),
     FOREIGN KEY (post_id) REFERENCES entraide (post_id) ON DELETE CASCADE,
@@ -210,6 +233,7 @@ CREATE TABLE IF NOT EXISTS photo_profil (
     utilisatrice_id INTEGER NOT NULL,
     fichier TEXT NOT NULL,
     legende TEXT,
+    type TEXT,
     FOREIGN KEY (utilisatrice_id) REFERENCES utilisatrice (id) ON DELETE CASCADE
 );
 

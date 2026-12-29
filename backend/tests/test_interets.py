@@ -50,12 +50,12 @@ class TestInterets(unittest.TestCase):
         self.assertEqual(self.zoe.get("/rencontres").location, "/interets")
         self.assertIn('data-premiere="oui"', self.zoe.get("/interets").text)
         self.zoe.put("/api/interets/sport", json={"choix": []})
-        self.assertIn("Continuer", self.zoe.get("/rencontres").text)
+        self.assertIn('href="/interets"', self.zoe.get("/profil").text)
         self.assertIn('data-depart="0"', self.zoe.get("/interets").text)
         self.zoe.put("/api/interets/recherche", json={"choix": []})
         self.assertIn('data-depart="2"', self.zoe.get("/interets").text)
         self.zoe.post("/api/interets/passer")
-        self.assertIn("Modifier mes", self.zoe.get("/rencontres").text)
+        self.assertEqual(self.zoe.get("/rencontres").status_code, 200)
         self.assertEqual(self.ines.get("/rencontres").status_code, 302)
 
     def test_reponses_et_gouts_communs(self):

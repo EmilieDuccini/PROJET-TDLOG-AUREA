@@ -54,24 +54,9 @@ window.addEventListener("pointerup", lacher);
 window.addEventListener("pointercancel", lacher);
 
 function demander(besoin) {
-  ouvrirFeuille((corps, fermer) => {
-    corps.append(
-      creer("p", "feuille-titre", besoin.dataset.libelle),
-      creer("p", "feuille-note", "Tout le monde voit une demande anonyme. Seule une personne qui répond « Je peux aider » voit ton profil, et ton numéro si tu l'as ajouté. La demande disparaît au bout de 24 h."),
-      creer("p", "feuille-info", besoin.dataset.info)
-    );
-    const campus = champFeuille(corps, "Ton campus", "input", {
-      type: "text", maxLength: 80, value: roue.dataset.campus,
-    });
-    campus.setAttribute("list", "liste-campus");
-    validerFeuille(corps, "Demander discrètement", async () => {
-      await envoyerJson("/api/entraide/urgences", {
-        besoin: besoin.dataset.besoin, campus: campus.value,
-      });
-      fermer();
-      afficherMessage("C'est demandé. Reviens ici pour voir les réponses.");
-      chargerUrgences();
-    });
+  demanderBesoin(besoin, roue.dataset.campus, () => {
+    afficherMessage("C'est demandé. La cloche te préviendra des réponses.");
+    chargerUrgences();
   });
 }
 

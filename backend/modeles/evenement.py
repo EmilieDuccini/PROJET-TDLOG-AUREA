@@ -50,9 +50,47 @@ def ne_plus_participer(post_id, utilisatrice_id):
 def lister_amies(post_id, lectrice_id):
     """Les amies de la lectrice qui se sont dites intéressées."""
     return get_db().execute(
-        "SELECT utilisatrice.nom FROM participation "
+        "SELECT utilisatrice.id, utilisatrice.nom, utilisatrice.photo FROM participation "
         "JOIN utilisatrice ON utilisatrice.id = participation.utilisatrice_id "
         f"WHERE participation.post_id = :post AND {PAR_UNE_AMIE} ORDER BY utilisatrice.nom",
+        {"post": post_id, "moi": lectrice_id},
+    ).fetchall()
+
+
+def venir_seule(post_id, utilisatrice_id):
+    connexion = get_db()
+    connexion.execute(
+        "INSERT INTO participation (post_id, utilisatrice_id, seule) VALUES (?, ?, 1) "
+        "ON CONFLICT (post_id, utilisatrice_id) DO UPDATE SET seule = 1",
+        (post_id, utilisatrice_id),
+    )
+    connexion.commit()
+
+
+def vient_seule(post_id, utilisatrice_id):
+    return get_db().execute(
+        "SELECT 1 FROM participation WHERE post_id = ? AND utilisatrice_id = ? AND seule = 1",
+        (post_id, utilisatrice_id),
+    ).fetchone() is not None
+
+
+def lister_seules(post_id, lectrice_id):
+    """Les autres filles qui viennent seules.
+
+    Toujours vide si la lectrice n'a pas dit qu'elle venait seule elle aussi : savoir
+    qui sera seule, et où, ne regarde que celles qui sont dans le même cas.
+    """
+    return get_db().execute(
+        "SELECT utilisatrice.id, utilisatrice.nom, utilisatrice.photo FROM participation "
+        "JOIN utilisatrice ON utilisatrice.id = participation.utilisatrice_id "
+        "WHERE participation.post_id = :post AND participation.seule = 1 "
+        "AND utilisatrice.id <> :moi "
+        "AND EXISTS (SELECT 1 FROM participation AS mienne WHERE mienne.post_id = :post "
+        "AND mienne.utilisatrice_id = :moi AND mienne.seule = 1) "
+        "AND NOT EXISTS (SELECT 1 FROM sourdine "
+        "WHERE (utilisatrice_id = :moi AND masquee_id = utilisatrice.id) "
+        "OR (utilisatrice_id = utilisatrice.id AND masquee_id = :moi)) "
+        "ORDER BY utilisatrice.nom",
         {"post": post_id, "moi": lectrice_id},
     ).fetchall()
 

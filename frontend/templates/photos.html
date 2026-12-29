@@ -8,37 +8,47 @@
 {% endblock %}
 
 {% block contenu %}
-{% set page_active = "rencontres" %}
+{% set page_active = "rencontres" if premiere_fois else "profil" %}
 {% include "_navigation.html" %}
 
 <main class="mes-photos">
   <header>
     <h1>{{ "Montre qui tu es" if premiere_fois else "Mes photos" }}</h1>
-    <p>Ajoute jusqu'à {{ photos_max }} photos qui te racontent, en plus de ta photo de profil. On les verra sur ta carte dans Rencontres et sur ton profil.</p>
+    <p>Ajoute des photos qui te racontent, jusqu'à {{ photos_max }} de chaque type. On les verra sur ta carte dans Rencontres et sur ton profil.</p>
   </header>
 
-  <ul class="album" id="album" data-longueur="{{ longueur_legende }}">
-    {% for photo in photos %}
-    <li class="album-photo" style="--i: {{ loop.index0 }}">
-      <img src="{{ photo.adresse }}" alt="{{ photo.legende or 'Photo' }}">
-      {% if photo.legende %}<span class="album-legende">{{ photo.legende }}</span>{% endif %}
-      <button class="album-retirer" type="button" data-retirer-photo="{{ photo.id }}" aria-label="Retirer cette photo"><i class="ti ti-x"></i></button>
-    </li>
+  <div class="albums" id="albums" data-longueur="{{ longueur_legende }}">
+    {% for groupe in groupes %}
+    {% set places = photos_max - groupe.photos|length if groupe.type else 0 %}
+    <section style="--i: {{ loop.index0 }}">
+      <h2>{{ groupe.titre }}{% if groupe.type and groupe.photos %} <small>{{ groupe.photos|length }} sur {{ photos_max }}</small>{% endif %}</h2>
+      <ul class="album">
+        {% for photo in groupe.photos %}
+        <li>
+          <img src="{{ photo.adresse }}" alt="{{ photo.legende or groupe.titre }}">
+          {% if photo.legende %}<span class="album-legende">{{ photo.legende }}</span>{% endif %}
+          <button class="album-retirer" type="button" data-retirer-photo="{{ photo.id }}" aria-label="Retirer cette photo"><i class="ti ti-x"></i></button>
+        </li>
+        {% endfor %}
+        {% if places > 0 %}
+        <li class="album-vide">
+          <label>
+            <i class="ti ti-plus"></i><span>Ajouter<span class="visuel-cache"> : {{ groupe.titre }}</span></span>
+            <input class="visuel-cache" type="file" accept="image/*" multiple data-type="{{ groupe.type }}" data-titre="{{ groupe.titre }}" data-places="{{ places }}">
+          </label>
+        </li>
+        {% endif %}
+      </ul>
+    </section>
     {% endfor %}
-    {% for idee in idees[photos|length:] %}
-    <li class="album-vide" style="--i: {{ photos|length + loop.index0 }}">
-      <label>
-        <i class="ti ti-plus"></i><span>{{ idee }}</span>
-        <input class="visuel-cache" type="file" accept="image/*" data-idee="{{ idee }}">
-      </label>
-    </li>
-    {% endfor %}
-  </ul>
-  <p class="etat-erreur" id="etat" role="status"></p>
-
+  </div>
+  {% if premiere_fois %}
   <form method="post" action="{{ url_for('rencontres.continuer') }}">
-    <button class="bouton-principal grand" type="submit">{{ "Continuer" if photos or not premiere_fois else "Plus tard" }}</button>
+    <button class="bouton-principal grand" type="submit">{{ "Continuer" if avec_photos else "Plus tard" }}</button>
   </form>
+  {% else %}
+  <a class="bouton-principal grand" href="{{ url_for('profil.page_profil') }}">OK</a>
+  {% endif %}
 </main>
 {% endblock %}
 

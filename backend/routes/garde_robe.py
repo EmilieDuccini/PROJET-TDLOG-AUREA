@@ -75,6 +75,7 @@ def api_vetements():
         taille=request.args.get("taille"),
         mode=request.args.get("mode"),
         lieu=request.args.get("lieu", "")[:LONGUEUR_TITRE],
+        empruntables=True,
     )
     il_en_reste = len(lignes) > TAILLE_PAGE
     lignes = lignes[:TAILLE_PAGE]

@@ -30,6 +30,9 @@
     <i class="ti ti-dots"></i>
   </button>
   {% endif %}
+  {% if est_moi %}
+  <a class="profil-chercher" href="{{ url_for('recherche.page_recherche', genre='profils') }}" aria-label="Chercher un profil" title="Chercher un profil"><i class="ti ti-search"></i></a>
+  {% endif %}
   <section class="profil-tete">
     <div class="avatar-grand">
       {% if photo %}<img src="{{ photo }}" alt="Photo de {{ nom }}">{% else %}{{ initiales }}{% endif %}
@@ -73,16 +76,21 @@
   <p class="profil-description vide">{{ "Ajoute une description pour te présenter." if est_moi else "Pas encore de description." }}</p>
   {% endif %}
 
-  {% if photos or est_moi %}
+  {% if groupes_photos or est_moi %}
   <section class="galerie" aria-label="Photos">
-    {% for photo in photos %}
-    <figure>
-      <img src="{{ photo.adresse }}" alt="" loading="lazy" decoding="async">
-      {% if photo.legende %}<figcaption>{{ photo.legende }}</figcaption>{% endif %}
-    </figure>
+    {% for titre, photos in groupes_photos %}
+    <div class="galerie-type">
+      <h2>{{ titre }}</h2>
+      {% for photo in photos %}
+      <figure>
+        <img src="{{ photo.adresse }}" alt="" loading="lazy" decoding="async">
+        {% if photo.legende %}<figcaption>{{ photo.legende }}</figcaption>{% endif %}
+      </figure>
+      {% endfor %}
+    </div>
     {% endfor %}
     {% if est_moi %}
-    <a class="galerie-ajouter" href="{{ url_for('rencontres.page_photos') }}"><i class="ti ti-camera-plus"></i>{{ "Gérer mes photos" if photos else "Ajouter des photos qui me racontent" }}</a>
+    <a class="galerie-ajouter" href="{{ url_for('rencontres.page_photos', depuis='profil') }}"><i class="ti ti-camera-plus"></i>{{ "Gérer mes photos" if groupes_photos else "Ajouter des photos qui me racontent" }}</a>
     {% endif %}
   </section>
   {% endif %}
@@ -103,7 +111,7 @@
       <label for="telephone">Ton téléphone (facultatif)</label>
       <input id="telephone" name="telephone" type="tel" maxlength="20" autocomplete="tel"
              value="{{ telephone or '' }}" placeholder="06 12 34 56 78">
-      <small>Il n'apparaît pas sur ton profil. Seules les personnes qui répondent à tes demandes de la roue le voient.</small>
+      <small>Il n'apparaît pas sur ton profil. On te le propose quand tu donnes un contact dans l'Entraide.</small>
       <label for="description">Ta description ({{ longueur_max }} caractères maximum)</label>
       <textarea id="description" name="description" rows="4" maxlength="{{ longueur_max }}"
                 placeholder="Tes études, tes passions, ce que tu cherches ici…">{{ description or "" }}</textarea>

@@ -12,7 +12,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from app import create_app  # noqa: E402
 from db import get_db  # noqa: E402
-from modeles import post, utilisatrice  # noqa: E402
+from modeles import commentaire, post, utilisatrice  # noqa: E402
 
 
 class TestCommentaires(unittest.TestCase):
@@ -46,6 +46,57 @@ class TestCommentaires(unittest.TestCase):
             [("Inès Martin", "Bravo !", False), ("Camille Roux", "Merci", True)],
         )
         self.assertEqual(self.compteur(camille), 2)
+
+    def repondre(self, client, cible, contenu):
+        reponse = client.post(self.adresse, json={"contenu": contenu, "reponse_a": cible})
+        self.assertEqual(reponse.status_code, 201, reponse.text)
+        return reponse.get_json()
+
+    def test_reponses_sur_un_seul_niveau(self):
+        camille, ines = self.client(self.camille), self.client(self.ines)
+        premier = ines.post(self.adresse, json={"contenu": "Bravo"}).get_json()
+        autre = ines.post(self.adresse, json={"contenu": "Autre sujet"}).get_json()
+        self.assertEqual((premier["parent"], premier["reponse_a"]), (None, None))
+        merci = self.repondre(camille, premier["id"], "Merci")
+        self.assertEqual((merci["parent"], merci["reponse_a"]), (premier["id"], None))
+        # Une réponse à une réponse reste sous le même commentaire, avec le « @ ».
+        de_rien = self.repondre(ines, merci["id"], "De rien")
+        encore = self.repondre(camille, de_rien["id"], "Si si")
+        self.assertEqual((de_rien["parent"], de_rien["reponse_a"]["nom"]), (premier["id"], "Camille Roux"))
+        self.assertEqual((encore["parent"], encore["reponse_a"]), (
+            premier["id"], {"nom": "Inès Martin", "profil": f"/profil/{self.ines}"},
+        ))
+        self.assertEqual(self.compteur(camille), 5)
+        with self.app.app_context():
+            self.assertEqual(commentaire.dernier(self.post)["id"], autre["id"])
+        # Retirer une réponse laisse les autres ; retirer le commentaire emporte tout le fil.
+        self.assertEqual(ines.delete(f"/api/commentaires/{de_rien['id']}").status_code, 200)
+        lus = camille.get(self.adresse).get_json()["commentaires"]
+        self.assertEqual([c["contenu"] for c in lus], ["Bravo", "Autre sujet", "Merci", "Si si"])
+        self.assertEqual(lus[-1]["reponse_a"]["nom"], "Inès Martin")
+        ines.delete(f"/api/commentaires/{premier['id']}")
+        self.assertEqual(self.compteur(camille), 1)
+
+    def test_reponse_refusee(self):
+        client = self.client(self.camille)
+        with self.app.app_context():
+            ailleurs = commentaire.creer(post.creer(self.camille, "Un autre post"), self.ines, "Ici")
+        for cible in (ailleurs, 999999, "1", [1]):
+            with self.subTest(cible=cible):
+                corps = {"contenu": "x", "reponse_a": cible}
+                self.assertEqual(client.post(self.adresse, json=corps).status_code, 404)
+
+    def test_arobase_ne_revele_pas_l_autrice_anonyme(self):
+        camille, ines = self.client(self.camille), self.client(self.ines)
+        with self.app.app_context():
+            self.adresse = f"/api/posts/{post.creer(self.camille, 'Un secret', anonyme=True)}/commentaires"
+        premier = ines.post(self.adresse, json={"contenu": "Courage"}).get_json()
+        merci = self.repondre(camille, premier["id"], "Merci")
+        self.repondre(ines, merci["id"], "Je suis là")
+        lus = ines.get(self.adresse)
+        self.assertEqual(lus.get_json()["commentaires"][-1]["reponse_a"], {"nom": "l'autrice", "profil": None})
+        self.assertNotIn("Camille", lus.text)
+        self.assertNotIn(f"/profil/{self.camille}", lus.text)
 
     def test_contenu_invalide(self):
         client = self.client(self.camille)

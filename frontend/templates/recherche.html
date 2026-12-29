@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 
-{% block titre %}Recherche · AURÉA{% endblock %}
+{% block titre %}{{ cible.titre if cible else "Recherche" }} · AURÉA{% endblock %}
 
 {% block styles %}
 <link rel="stylesheet" href="{{ url_for('static', filename='styles/navigation.css') }}">
@@ -9,15 +9,22 @@
 {% endblock %}
 
 {% block contenu %}
-{% set page_active = "recherche" %}
+{% set page_active = cible.onglet if cible else "recherche" %}
 {% include "_navigation.html" %}
 
-<main class="recherche">
-  <form class="barre-recherche" id="formulaire-recherche" role="search">
+<main class="recherche{{ ' ciblee' if cible }}">
+  {% if cible %}
+  <header class="recherche-tete">
+    <a class="bouton-discret" href="{{ url_for(cible.page) }}"><i class="ti ti-arrow-left"></i>{{ cible.retour }}</a>
+    <h1>{{ cible.titre }}</h1>
+  </header>
+  {% endif %}
+  <form class="barre-recherche" id="formulaire-recherche" role="search" data-cible="{{ genre if cible }}">
     <i class="ti ti-search"></i>
     <input type="search" id="champ-recherche" maxlength="100" autocomplete="off" autofocus
-           placeholder="Une personne, une robe, une soirée…" aria-label="Rechercher">
+           placeholder="{{ cible.exemple if cible else 'Une personne, une robe, une soirée…' }}" aria-label="{{ cible.titre if cible else 'Rechercher' }}">
   </form>
+  {% if not cible %}
   <div class="puces">
     <button class="puce active" type="button" aria-pressed="true" data-genre="">Tout</button>
     <button class="puce" type="button" aria-pressed="false" data-genre="profils">Profils</button>
@@ -26,10 +33,11 @@
     <button class="puce" type="button" aria-pressed="false" data-genre="entraide">Entraide</button>
     <button class="puce" type="button" aria-pressed="false" data-genre="publications">Publications</button>
   </div>
+  {% endif %}
   <section class="idees" id="accueil-recherche">
     <h2>Quelques idées</h2>
     <div class="puces">
-      {% for idee in ("robe de gala", "ski", "soirée", "raclette", "Centrale", "stage") %}
+      {% for idee in (cible.idees if cible else ("robe de gala", "ski", "soirée", "raclette", "Centrale", "stage")) %}
       <button class="puce" type="button" data-idee="{{ idee }}">{{ idee }}</button>
       {% endfor %}
     </div>

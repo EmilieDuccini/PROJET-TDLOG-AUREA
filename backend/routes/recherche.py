@@ -11,6 +11,31 @@ bp.before_request(exiger_connexion)
 APERCU = 6
 COMPLET = 40
 
+# Depuis un onglet, la loupe ne cherche que dans cet onglet : /recherche?genre=evenements.
+# Rencontres n'est pas là (pas de loupe), ni Garde-robe (sa vitrine a déjà sa recherche).
+CIBLES = {
+    "publications": {
+        "onglet": "fil", "page": "accueil.page_fil", "retour": "Le fil",
+        "titre": "Chercher une publication", "exemple": "Un mot, un prénom…",
+        "idees": ("stage", "chantier", "lecture", "course"),
+    },
+    "evenements": {
+        "onglet": "evenements", "page": "evenements.page_evenements", "retour": "Événements",
+        "titre": "Chercher un événement", "exemple": "Une soirée, une ville, une école…",
+        "idees": ("soirée", "gala", "escalade", "salsa", "Paris"),
+    },
+    "entraide": {
+        "onglet": "entraide", "page": "entraide.page_entraide", "retour": "Entraide",
+        "titre": "Chercher dans l'entraide", "exemple": "Une perceuse, une relecture…",
+        "idees": ("raclette", "stage", "perceuse", "plantes"),
+    },
+    "profils": {
+        "onglet": "profil", "page": "profil.page_profil", "retour": "Mon profil",
+        "titre": "Chercher un profil", "exemple": "Un prénom, une école…",
+        "idees": ("ENPC", "Centrale", "Mines", "ENSTA", "Polytechnique"),
+    },
+}
+
 
 def profil_json(ligne):
     return {
@@ -26,7 +51,8 @@ def profil_json(ligne):
 
 @bp.get("/recherche")
 def page_recherche():
-    return render_template("recherche.html")
+    genre = request.args.get("genre")
+    return render_template("recherche.html", genre=genre, cible=CIBLES.get(genre))
 
 
 @bp.get("/api/recherche")

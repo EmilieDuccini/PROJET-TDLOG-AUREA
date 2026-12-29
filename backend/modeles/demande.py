@@ -11,9 +11,11 @@ STATUT = (
 SELECTION = (
     "SELECT demande.id, demande.vetement_id, demande.demandeuse_id, demande.date_souhaitee, "
     f"demande.message, demande.date_creation, {STATUT} AS statut, "
+    "demande.vue_proprietaire, demande.vue_demandeuse, "
     f"datetime(demande.date_creation, '+{DELAI_JOURS} days') AS date_limite, "
     "vetement.titre, vetement.categorie, vetement.photo, vetement.mode, vetement.proprietaire_id, "
     "demandeuse.nom AS demandeuse_nom, demandeuse.email AS demandeuse_email, "
+    "demandeuse.photo AS demandeuse_photo, proprietaire.photo AS proprietaire_photo, "
     "proprietaire.nom AS proprietaire_nom, proprietaire.email AS proprietaire_email "
     "FROM demande JOIN vetement ON vetement.id = demande.vetement_id "
     "JOIN utilisatrice AS demandeuse ON demandeuse.id = demande.demandeuse_id "
@@ -124,6 +126,18 @@ def compter_nouvelles(utilisatrice_id):
         "OR (demande.demandeuse_id = :moi AND demande.vue_demandeuse = 0)",
         {"moi": utilisatrice_id},
     ).fetchone()["n"]
+
+
+def attend_quelque_chose(utilisatrice_id):
+    """Vrai si une demande non vue mérite d'allumer la cloche. Un refus ou une annulation, non."""
+    return get_db().execute(
+        "SELECT 1 FROM demande JOIN vetement ON vetement.id = demande.vetement_id "
+        "WHERE (vetement.proprietaire_id = :moi AND demande.vue_proprietaire = 0 "
+        f"AND {STATUT} IN ('en_attente', 'acceptee')) "
+        f"OR (demande.demandeuse_id = :moi AND demande.vue_demandeuse = 0 AND {STATUT} = 'acceptee') "
+        "LIMIT 1",
+        {"moi": utilisatrice_id},
+    ).fetchone() is not None
 
 
 def marquer_vues(utilisatrice_id):

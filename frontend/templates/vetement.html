@@ -13,7 +13,11 @@
 {% include "_navigation.html" %}
 
 <main class="garde-robe fiche">
+  {% if vetement.a_moi %}
+  <a class="bouton-discret" href="{{ url_for('profil.page_profil') }}#garde-robe"><i class="ti ti-arrow-left"></i>Mes vêtements</a>
+  {% else %}
   <a class="bouton-discret" href="{{ url_for('garde_robe.page_vitrine') }}"><i class="ti ti-arrow-left"></i>Vitrine</a>
+  {% endif %}
   <div class="fiche-image">
     {% if vetement.photo %}
     <img src="{{ vetement.photo }}" alt="{{ vetement.titre }}">
@@ -45,7 +49,7 @@
     <button class="bouton-discret" id="visibilite" type="button" data-actuel="{{ visibilite }}"
             data-adresse="{{ url_for('garde_robe.changer_visibilite', identifiant=vetement.id) }}"><i class="ti ti-{{ 'lock' if vetement.reservee else 'world' }}"></i>{{ "Visible par tes amies" if vetement.reservee else "Visible par tout le monde" }}</button>
     <button class="bouton-discret danger" type="button" data-action="{{ url_for('garde_robe.supprimer_vetement', identifiant=vetement.id) }}"
-            data-methode="DELETE" data-question="Retirer ce vêtement et ses demandes pour de bon ?" data-confirmation="Retirer" data-apres="{{ url_for('garde_robe.page_armoire') }}">Retirer de ma garde-robe</button>
+            data-methode="DELETE" data-question="Retirer ce vêtement et ses demandes pour de bon ?" data-confirmation="Retirer" data-apres="{{ url_for('profil.page_profil') }}#garde-robe">Retirer de ma garde-robe</button>
     {% elif demande %}
     <p class="fiche-statut">
       {% if demande.statut == "acceptee" %}C'est pour toi ! Écris à <b>{{ demande.proprietaire_email }}</b> pour le récupérer.

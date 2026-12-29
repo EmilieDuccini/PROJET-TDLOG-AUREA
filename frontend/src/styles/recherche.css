@@ -10,6 +10,28 @@
   font-size: var(--font-size-lg);
 }
 
+.recherche-tete {
+  display: grid;
+  justify-items: start;
+  gap: 14px;
+}
+
+.recherche-tete h1 {
+  font-family: var(--font-heading);
+  font-size: 26px;
+  line-height: 1.2;
+}
+
+/* Une recherche qui ne montre que des profils les étale, au lieu d'une ligne à faire défiler. */
+.ciblee .resultats-profils {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+}
+
+.ciblee .resultat-profil {
+  width: auto;
+}
+
 .idees {
   display: grid;
   gap: 10px;
