@@ -15,7 +15,7 @@ from routes.contacts import LONGUEUR_CONTACT, contacts_du_profil
 from routes.garde_robe import vers_json as vetement_json
 from routes.interets import resume
 from routes.outils import adresse_photo, couleur_sure, initiales, telephone_valide
-from routes.rencontres import photos_par_type
+from routes.rencontres import identite, photos_par_type
 
 bp = Blueprint("profil", __name__)
 
@@ -55,6 +55,7 @@ def afficher_profil(compte, est_moi):
     moi = session["utilisatrice_id"]
     lien_amitie = None if est_moi else amitie.etat(moi, compte["id"])
     est_proche = est_moi or lien_amitie == "amies"
+    amies = amitie.lister_amies(compte["id"])
     publications = [
         vers_tuile(ligne)
         for ligne in post.lister_par_auteur(compte["id"], moi, avec_anonymes=est_moi)
@@ -82,6 +83,10 @@ def afficher_profil(compte, est_moi):
         prenom=compte["nom"].split()[0],
         officielle=bool(compte["officielle"]),
         amitie=lien_amitie,
+        nb_amies=len(amies),
+        # Tout le monde voit le nombre. Les noms ne partent au navigateur que pour elle et ses amies.
+        amies=[{**identite(ligne), "moi": ligne["id"] == moi} for ligne in amies] if est_proche else None,
+        nb_demandes=len(amitie.demandes_recues(moi)) if est_moi else 0,
         contacts=contacts_du_profil(compte, est_proche),
         types_contact=[
             {"code": code, "visibilite": contact.visibilite_par_defaut(code), **infos}

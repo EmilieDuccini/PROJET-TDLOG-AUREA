@@ -652,3 +652,74 @@
   margin-bottom: var(--spacing-3);
   color: var(--color-border);
 }
+
+/* « 3 amies » : une ligne comme les autres, qui s'ouvre quand on a le droit de voir la liste. */
+.profil-infos .infos-amies {
+  display: block;
+}
+
+.infos-amies summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+  list-style: none;
+}
+
+.infos-amies summary::-webkit-details-marker {
+  display: none;
+}
+
+.infos-amies summary:hover > span:first-of-type {
+  text-decoration: underline;
+}
+
+.infos-amies .fleche {
+  font-size: 16px;
+  transition: rotate var(--transition-normal);
+}
+
+.infos-amies [open] .fleche {
+  rotate: 180deg;
+}
+
+.liste-amies {
+  max-width: 420px;
+  max-height: 340px;
+  margin-top: 8px;
+  padding: 8px;
+  overflow-y: auto;
+  border-radius: var(--radius-lg);
+  background: var(--color-primary-light);
+}
+
+.ligne-amie {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px;
+  border-radius: var(--radius-md);
+  text-decoration: none;
+}
+
+.ligne-amie:hover {
+  background: var(--color-tertiary-light);
+}
+
+.ligne-amie-texte {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.ligne-amie-texte small {
+  display: block;
+  color: var(--color-border);
+}
+
+.liste-amies p {
+  padding: 8px;
+}
+
+.liste-amies .bouton-discret {
+  margin: 8px;
+}

@@ -54,12 +54,16 @@
     <a class="lien-menu {{ 'actif' if page_active == 'accueil' }}" href="{{ url_for('accueil.page_accueil') }}">
       <i class="ti ti-home"></i>Accueil
     </a>
+    <a class="lien-menu {{ 'actif' if page_active == 'profil' }}" href="{{ url_for('profil.page_profil') }}">
+      <i class="ti ti-user"></i>Mon profil
+    </a>
+    
+    <a class="lien-menu {{ 'actif' if page_active == 'fil' }}" href="{{ url_for('accueil.page_fil') }}">
+      <i class="ti ti-layout-list"></i>Le fil
+    </a>
     <a class="lien-menu {{ 'actif' if page_active == 'rencontres' }}" href="{{ url_for('rencontres.page_rencontres') }}">
       <i class="ti ti-users"></i>Rencontres
       {% if nouvelles_rencontres %}<span class="pastille">{{ nouvelles_rencontres }}</span>{% endif %}
-    </a>
-    <a class="lien-menu {{ 'actif' if page_active == 'fil' }}" href="{{ url_for('accueil.page_fil') }}">
-      <i class="ti ti-layout-list"></i>Le fil
     </a>
     <a class="lien-menu {{ 'actif' if page_active == 'evenements' }}" href="{{ url_for('evenements.page_evenements') }}">
       <i class="ti ti-calendar-event"></i>Événements
@@ -75,9 +79,7 @@
     <a class="lien-menu {{ 'actif' if page_active == 'recherche' }}" href="{{ url_for('recherche.page_recherche') }}">
       <i class="ti ti-search"></i>Recherche
     </a>
-    <a class="lien-menu {{ 'actif' if page_active == 'profil' }}" href="{{ url_for('profil.page_profil') }}">
-      <i class="ti ti-user"></i>Mon profil
-    </a>
+    
     <div class="menu-bas">
       <label class="lien-menu petit bascule-theme">
         <i class="ti ti-sun-moon"></i>Mode lilas

@@ -65,7 +65,36 @@
 
   <ul class="profil-infos">
     <li><i class="ti ti-school"></i><span>{{ ecole }}</span></li>
-    <li><i class="ti ti-photo"></i><span>{{ nb_publications }} publication{{ "s" if nb_publications != 1 }}</span></li>
+    <li><i class="ti ti-photo"></i><span>{{ nb_publications }} publication{{ "s" if nb_publications > 1 }}</span></li>
+    {% if not officielle %}
+    {% set texte_amies = "%d amie%s"|format(nb_amies, "s" if nb_amies > 1 else "") %}
+    {% if amies is none %}
+    <li><i class="ti ti-heart-handshake"></i><span>{{ texte_amies }}</span></li>
+    {% else %}
+    <li class="infos-amies">
+      <details>
+        <summary>
+          <i class="ti ti-heart-handshake"></i><span>{{ texte_amies }}</span>
+          {% if nb_demandes %}<span class="pastille">{{ nb_demandes }}</span>{% endif %}
+          <i class="ti ti-chevron-down fleche"></i>
+        </summary>
+        <div class="liste-amies">
+          {% for amie in amies %}
+          <a class="ligne-amie" href="{{ url_for('profil.page_profil_autre', identifiant=amie.id) }}">
+            <span class="avatar">{% if amie.photo %}<img src="{{ amie.photo }}" alt="">{% else %}{{ amie.initiales }}{% endif %}</span>
+            <span class="ligne-amie-texte"><b>{{ amie.nom }}{{ " (toi)" if amie.moi }}</b><small>{{ amie.ecole }}</small></span>
+          </a>
+          {% else %}
+          <p>{% if est_moi %}Tu n'as pas encore d'amie ici. Va dans <a href="{{ url_for('rencontres.page_rencontres') }}">Rencontres</a> pour en trouver.{% else %}Aucune amie à afficher.{% endif %}</p>
+          {% endfor %}
+          {% if est_moi %}
+          <a class="bouton-discret" href="{{ url_for('rencontres.page_amies') }}">{% if nb_demandes %}Voir {{ "ma demande reçue" if nb_demandes == 1 else "mes %d demandes reçues"|format(nb_demandes) }}{% else %}Gérer mes amitiés{% endif %}</a>
+          {% endif %}
+        </div>
+      </details>
+    </li>
+    {% endif %}
+    {% endif %}
   </ul>
 
   {% if description %}

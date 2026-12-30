@@ -66,6 +66,7 @@
   padding: 16px 12px;
   background: var(--color-primary);
   border-right: var(--border-width-thin) solid var(--color-primary-light);
+    overflow-y: auto;
   transform: translateX(-110%);
   transition: transform var(--transition-normal);
 }
