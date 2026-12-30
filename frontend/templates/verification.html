@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+
+{% block titre %}Entrez votre code · AURÉA{% endblock %}
+
+{% block styles %}
+<link rel="stylesheet" href="{{ url_for('static', filename='styles/connexion.css') }}">
+{% endblock %}
+
+{% block contenu %}
+<main class="connexion">
+  <div class="logo">AURÉA</div>
+  <p class="accroche">Le réseau des ingénieures</p>
+
+  <h1>Entrez votre code</h1>
+  <p class="intro">
+    {% if oubli %}Si un compte existe avec l'adresse <b>{{ email }}</b>, un code à 6 chiffres vient d'y être envoyé.
+    {% else %}Un code à 6 chiffres a été envoyé à <b>{{ email }}</b>.{% endif %}
+    Il est valable 10 minutes.
+  </p>
+
+  <form class="formulaire" method="post" action="{{ url_for('auth.verifier_code') }}">
+    <div class="champ">
+      <label for="code">Code</label>
+      <div class="saisie {{ 'erreur' if erreur }}">
+        <i class="ti ti-key"></i>
+        <input class="code" id="code" name="code" type="text" inputmode="numeric" maxlength="7"
+               placeholder="123456" autocomplete="one-time-code" required autofocus>
+      </div>
+    </div>
+    {% if oubli %}
+    <div class="champ">
+      <label for="mot_de_passe">Nouveau mot de passe</label>
+      <div class="saisie">
+        <i class="ti ti-lock"></i>
+        <input id="mot_de_passe" name="mot_de_passe" type="password" minlength="8"
+               placeholder="8 caractères minimum" autocomplete="new-password" required>
+      </div>
+    </div>
+    {% endif %}
+    <button class="bouton" type="submit">{{ "Changer mon mot de passe" if oubli else "Créer mon compte" }}</button>
+    <div class="message-general {{ 'info' if not erreur }}" role="status">{{ erreur or info or "" }}</div>
+  </form>
+
+  <form class="renvoyer" method="post" action="{{ url_for('auth.renvoyer_code') }}">
+    <button class="oublie" type="submit">Renvoyer un code</button>
+  </form>
+
+  <p class="pied"><br><a href="{{ url_for('auth.page_oubli' if oubli else 'auth.page_inscription') }}">Changer d'adresse</a></p>
+</main>
+{% endblock %}

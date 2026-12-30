@@ -135,6 +135,32 @@
   color: var(--color-link);
 }
 
+a.oublie {
+  text-decoration: none;
+}
+
+a.oublie:hover {
+  text-decoration: underline;
+}
+
+.saisie .code {
+  font-size: 22px;
+  letter-spacing: 6px;
+}
+
+.renvoyer {
+  margin-top: var(--spacing-3);
+  text-align: center;
+}
+
+.renvoyer .oublie {
+  margin-top: 0;
+}
+
+.message-general.info {
+  color: var(--color-border);
+}
+
 .bouton {
   height: 52px;
   margin-top: var(--spacing-1);

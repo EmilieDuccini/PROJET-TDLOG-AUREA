@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+
+{% block titre %}Mot de passe oublié · AURÉA{% endblock %}
+
+{% block styles %}
+<link rel="stylesheet" href="{{ url_for('static', filename='styles/connexion.css') }}">
+{% endblock %}
+
+{% block contenu %}
+<main class="connexion">
+  <div class="logo">AURÉA</div>
+  <p class="accroche">Le réseau des ingénieures</p>
+
+  <h1>Mot de passe oublié</h1>
+  <p class="intro">Entrez l'adresse de votre compte : on vous envoie un code pour en choisir un nouveau.</p>
+
+  <form class="formulaire" method="post" action="{{ url_for('auth.oubli') }}">
+    <div class="champ">
+      <label for="email">Adresse email</label>
+      <div class="saisie {{ 'erreur' if erreur }}">
+        <i class="ti ti-mail"></i>
+        <input id="email" name="email" type="email" placeholder="prenom.nom@ecole.fr"
+               autocomplete="email" value="{{ email }}" required autofocus>
+      </div>
+      <div class="message-champ">{{ erreur or "" }}</div>
+    </div>
+    <button class="bouton" type="submit">Recevoir un code</button>
+  </form>
+
+  <p class="pied"><br><a href="{{ url_for('auth.page_connexion') }}">Retour à la connexion</a></p>
+</main>
+{% endblock %}

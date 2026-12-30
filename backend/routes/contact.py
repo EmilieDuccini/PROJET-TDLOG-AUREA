@@ -3,7 +3,7 @@ from flask import Blueprint, render_template, session
 bp = Blueprint("contact", __name__)
 
 # Adresse provisoire : à remplacer par la vraie adresse mail d'AURÉA.
-EMAIL_CONTACT = "contact@aurea.example"
+EMAIL_CONTACT = "contact.equipe.aurea@gmail.com"
 
 
 @bp.get("/contact")

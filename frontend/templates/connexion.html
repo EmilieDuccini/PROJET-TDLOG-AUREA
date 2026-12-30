@@ -73,7 +73,7 @@
     </div>
 
     {% if not inscription %}
-    <button class="oublie" type="button">Mot de passe oublié ?</button>
+    <a class="oublie" href="{{ url_for('auth.page_oubli') }}">Mot de passe oublié ?</a>
     {% endif %}
 
     <button class="bouton" type="submit">{{ "Créer mon compte" if inscription else "Se connecter" }}</button>

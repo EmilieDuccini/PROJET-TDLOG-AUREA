@@ -251,3 +251,15 @@ CREATE TABLE IF NOT EXISTS rencontre (
 
 CREATE INDEX IF NOT EXISTS index_photo_profil ON photo_profil (utilisatrice_id);
 CREATE INDEX IF NOT EXISTS index_rencontre_cible ON rencontre (cible_id);
+
+CREATE TABLE IF NOT EXISTS verification (
+    email TEXT NOT NULL,
+    usage TEXT NOT NULL CHECK (usage IN ('inscription', 'mot_de_passe')),
+    code_hache TEXT NOT NULL,
+    essais INTEGER NOT NULL DEFAULT 0,
+    envoye_le TEXT NOT NULL,
+    nom TEXT,
+    ecole TEXT,
+    mot_de_passe_hache TEXT,
+    PRIMARY KEY (email, usage)
+);

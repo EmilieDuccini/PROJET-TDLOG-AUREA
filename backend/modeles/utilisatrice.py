@@ -57,3 +57,11 @@ def officialiser(email):
     )
     connexion.commit()
     return curseur.rowcount > 0
+
+
+def modifier_mot_de_passe(email, mot_de_passe_hache):
+    connexion = get_db()
+    connexion.execute(
+        "UPDATE utilisatrice SET mot_de_passe_hache = ? WHERE email = ?", (mot_de_passe_hache, email)
+    )
+    connexion.commit()
