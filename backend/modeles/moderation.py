@@ -43,3 +43,15 @@ def est_en_sourdine(utilisatrice_id, masquee_id):
         "SELECT 1 FROM sourdine WHERE utilisatrice_id = ? AND masquee_id = ?",
         (utilisatrice_id, masquee_id),
     ).fetchone() is not None
+
+
+def lister_sourdines(utilisatrice_id):
+    """Celles que j'ai mises en sourdine, la plus récente d'abord."""
+    return get_db().execute(
+        "SELECT utilisatrice.id, utilisatrice.nom, utilisatrice.ecole, utilisatrice.promo, "
+        "utilisatrice.photo FROM sourdine "
+        "JOIN utilisatrice ON utilisatrice.id = sourdine.masquee_id "
+        "WHERE sourdine.utilisatrice_id = ? "
+        "ORDER BY sourdine.date_creation DESC, utilisatrice.nom",
+        (utilisatrice_id,),
+    ).fetchall()

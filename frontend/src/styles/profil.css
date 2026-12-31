@@ -723,3 +723,24 @@
 .liste-amies .bouton-discret {
   margin: 8px;
 }
+
+.profil-sourdines {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 var(--spacing-5) var(--spacing-5);
+  font-size: 15px;
+  color: var(--color-border);
+  text-decoration: none;
+}
+
+.profil-sourdines:hover {
+  text-decoration: underline;
+}
+
+@media (min-width: 900px) {
+  .profil-sourdines {
+    margin-left: 0;
+    margin-right: 0;
+  }
+}

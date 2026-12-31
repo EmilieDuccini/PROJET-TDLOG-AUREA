@@ -14,7 +14,7 @@ from modeles import (
 from routes.contacts import LONGUEUR_CONTACT, contacts_du_profil
 from routes.garde_robe import vers_json as vetement_json
 from routes.interets import resume
-from routes.outils import adresse_photo, couleur_sure, initiales, telephone_valide
+from routes.outils import adresse_photo, couleur_sure, exiger_connexion, initiales, telephone_valide
 from routes.rencontres import identite, photos_par_type
 
 bp = Blueprint("profil", __name__)
@@ -87,6 +87,7 @@ def afficher_profil(compte, est_moi):
         # Tout le monde voit le nombre. Les noms ne partent au navigateur que pour elle et ses amies.
         amies=[{**identite(ligne), "moi": ligne["id"] == moi} for ligne in amies] if est_proche else None,
         nb_demandes=len(amitie.demandes_recues(moi)) if est_moi else 0,
+        nb_sourdines=len(moderation.lister_sourdines(moi)) if est_moi else 0,
         contacts=contacts_du_profil(compte, est_proche),
         types_contact=[
             {"code": code, "visibilite": contact.visibilite_par_defaut(code), **infos}
@@ -213,3 +214,13 @@ def photo(nom_fichier):
     if "utilisatrice_id" not in session:
         return redirect(url_for("auth.page_connexion"))
     return send_from_directory(current_app.config["UPLOADS"], nom_fichier)
+
+
+@bp.get("/profil/sourdine")
+def page_sourdine():
+    """Personnelle : une fille mise en sourdine n'en est jamais informée."""
+    refus = exiger_connexion()
+    if refus:
+        return refus
+    lignes = moderation.lister_sourdines(session["utilisatrice_id"])
+    return render_template("sourdine.html", profils=[identite(ligne) for ligne in lignes])

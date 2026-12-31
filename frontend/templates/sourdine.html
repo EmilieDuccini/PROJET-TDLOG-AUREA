@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+
+{% block titre %}Profils en sourdine · AURÉA{% endblock %}
+
+{% block styles %}
+<link rel="stylesheet" href="{{ url_for('static', filename='styles/navigation.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='styles/accueil.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='styles/rencontres.css') }}">
+{% endblock %}
+
+{% block contenu %}
+{% set page_active = "profil" %}
+{% set retour = url_for("profil.page_profil") %}
+{% include "_navigation.html" %}
+
+<main class="amies">
+  <section>
+    <h1>Profils en sourdine</h1>
+    {% for personne in profils %}
+    <article class="amie" style="--i: {{ loop.index0 }}">
+      <span class="avatar">{% if personne.photo %}<img src="{{ personne.photo }}" alt="">{% else %}{{ personne.initiales }}{% endif %}</span>
+      <div class="amie-texte">
+        <b>{{ personne.nom }}</b>
+        <small>{{ personne.ecole }}</small>
+      </div>
+      <div class="amie-actions">
+        <a class="bouton-discret" href="{{ url_for('profil.page_profil_autre', identifiant=personne.id) }}">Voir son profil</a>
+        <button class="bouton-discret" type="button" data-sourdine="{{ url_for('moderation.sourdine', identifiant=personne.id) }}" aria-label="Retirer {{ personne.nom }} de la sourdine">Retirer</button>
+      </div>
+    </article>
+    {% else %}
+    <p class="amies-vide">Tu n'as mis personne en sourdine.</p>
+    {% endfor %}
+    <p class="discret"><i class="ti ti-lock"></i>Toi seule vois cette liste. Personne n'est prévenue, ni quand tu mets en sourdine, ni quand tu retires.</p>
+  </section>
+</main>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/menu.js') }}"></script>
+<script>
+document.querySelectorAll("[data-sourdine]").forEach((bouton) => {
+  bouton.addEventListener("click", async () => {
+    bouton.disabled = true;
+    try {
+      await appeler(bouton.dataset.sourdine, { method: "DELETE" });
+      window.location.reload();
+    } catch (erreur) {
+      bouton.disabled = false;
+      afficherMessage(erreur.message);
+    }
+  });
+});
+</script>
+{% endblock %}

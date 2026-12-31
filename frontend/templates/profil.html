@@ -145,6 +145,7 @@
       <button type="submit">Enregistrer</button>
     </form>
   </details>
+  <a class="profil-sourdines" href="{{ url_for('profil.page_sourdine') }}"><i class="ti ti-volume-off"></i>Profils en sourdine{{ " (%d)"|format(nb_sourdines) if nb_sourdines }}</a>
   {% endif %}
 
   <nav class="onglets" role="tablist" aria-label="Contenu du profil">
